@@ -1,0 +1,24 @@
+{
+  "id": "kik-20-charge-punt-boundary",
+  "requirement": "KIK-30",
+  "seed": 120,
+  "attackDir": -1,
+  "context": "OPEN_PLAY",
+  "kicker": {
+    "team": "away",
+    "positionM": [50.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "chargeSeconds": 0.72,
+    "aim": [-1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "TOUCH_FINDER",
+    "throughPosts": false,
+    "landingToleranceM": 10.0
+  }
+}

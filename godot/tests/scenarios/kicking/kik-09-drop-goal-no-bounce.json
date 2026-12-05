@@ -1,0 +1,27 @@
+{
+  "id": "kik-09-drop-goal-no-bounce",
+  "requirement": "SCR-03/KIK-05",
+  "seed": 109,
+  "attackDir": 1,
+  "context": "DROP_GOAL",
+  "bouncedBeforeStrike": false,
+  "kicker": {
+    "team": "home",
+    "positionM": [75.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.85,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": false,
+    "goalReason": "no_bounce",
+    "bouncedBeforeStrike": false,
+    "landingToleranceM": 5.0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "pas-03-max-distance",
+  "requirement": "PAS-02/PAS-07",
+  "seed": 17,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [1, 0]},
+  "players": [
+    {"id": "short", "team": "home", "positionM": [45, 35], "velocityMps": [1, 0]},
+    {"id": "long", "team": "home", "positionM": [20, 35], "velocityMps": [1, 0]}
+  ],
+  "scriptedInput": {"joystick": [-1, 0], "holdSeconds": 0.6},
+  "expected": {"targetId": "long", "receiverOutcome": "catch"}
+}

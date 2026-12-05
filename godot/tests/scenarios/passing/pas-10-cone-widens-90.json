@@ -1,0 +1,13 @@
+{
+  "id": "pas-10-cone-widens-90",
+  "requirement": "PAS-02",
+  "seed": 47,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "wide", "team": "home", "positionM": [45, 30.5], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [-1, 0], "holdSeconds": 0.2},
+  "expected": {"targetId": "wide", "receiverOutcome": "catch"}
+}

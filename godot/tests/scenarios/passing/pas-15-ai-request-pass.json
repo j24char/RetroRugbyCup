@@ -1,0 +1,14 @@
+{
+  "id": "pas-15-ai-request-pass",
+  "requirement": "PAS-08",
+  "seed": 71,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [1, 0]},
+  "players": [
+    {"id": "near", "team": "home", "positionM": [47, 35], "velocityMps": [1, 0]},
+    {"id": "requested", "team": "home", "positionM": [40, 35], "velocityMps": [1, 0]}
+  ],
+  "scriptedInput": {"api": "request_pass", "direction": [-1, 0], "targetDistanceM": 10},
+  "expected": {"targetId": "requested", "receiverOutcome": "catch"}
+}

@@ -1,0 +1,13 @@
+{
+  "id": "pas-04-no-target-cancels",
+  "requirement": "PAS-02/PAS-06/PAS-07",
+  "seed": 23,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "forward-only", "team": "home", "positionM": [55, 35], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [1, 0], "holdSeconds": 0.1},
+  "expected": {"targetId": "cancelled", "receiverOutcome": "none"}
+}

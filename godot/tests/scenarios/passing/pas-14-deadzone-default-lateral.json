@@ -1,0 +1,14 @@
+{
+  "id": "pas-14-deadzone-default-lateral",
+  "requirement": "PAS-02",
+  "seed": 67,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "lateral-near", "team": "home", "positionM": [50, 37], "velocityMps": [0, 0]},
+    {"id": "back", "team": "home", "positionM": [48, 35], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [0.05, 0.02], "holdSeconds": 0.1},
+  "expected": {"targetId": "lateral-near", "receiverOutcome": "catch"}
+}

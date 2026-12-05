@@ -1,0 +1,24 @@
+{
+  "id": "kik-07-penalty-goal-right",
+  "requirement": "PEN-01/KIK-05",
+  "seed": 107,
+  "attackDir": 1,
+  "context": "PENALTY_GOAL",
+  "kicker": {
+    "team": "home",
+    "positionM": [55.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.85,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": true,
+    "landingToleranceM": 5.0
+  }
+}

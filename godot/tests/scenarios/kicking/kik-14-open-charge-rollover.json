@@ -1,0 +1,24 @@
+{
+  "id": "kik-14-open-charge-rollover",
+  "requirement": "KIK-30/KIK-32",
+  "seed": 114,
+  "attackDir": -1,
+  "context": "OPEN_PLAY",
+  "kicker": {
+    "team": "away",
+    "positionM": [50.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "chargeSeconds": 1.8,
+    "aim": [-1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "GRUBBER",
+    "throughPosts": false,
+    "landingToleranceM": 1.0
+  }
+}

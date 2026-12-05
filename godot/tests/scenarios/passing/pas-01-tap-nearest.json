@@ -1,0 +1,14 @@
+{
+  "id": "pas-01-tap-nearest",
+  "requirement": "PAS-01/PAS-02/PAS-07",
+  "seed": 7,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [2, 0]},
+  "players": [
+    {"id": "near", "team": "home", "positionM": [49, 35], "velocityMps": [2, 0]},
+    {"id": "far", "team": "home", "positionM": [46, 35], "velocityMps": [2, 0]}
+  ],
+  "scriptedInput": {"joystick": [-1, 0], "holdSeconds": 0.1},
+  "expected": {"targetId": "near", "receiverOutcome": "catch"}
+}

@@ -1,0 +1,13 @@
+{
+  "id": "pas-07-forward-tolerance-inside",
+  "requirement": "PAS-02/PAS-06",
+  "seed": 37,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "inside", "team": "home", "positionM": [50.45, 37], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [1, 0.6], "holdSeconds": 0.2},
+  "expected": {"targetId": "inside", "receiverOutcome": "catch"}
+}

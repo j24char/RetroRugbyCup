@@ -1,0 +1,25 @@
+{
+  "id": "kik-17-conversion-too-low",
+  "requirement": "KIK-05",
+  "seed": 117,
+  "attackDir": 1,
+  "context": "CONVERSION",
+  "kicker": {
+    "team": "home",
+    "positionM": [95.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.072857142857,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": false,
+    "goalReason": "too_low",
+    "landingToleranceM": 2.0
+  }
+}

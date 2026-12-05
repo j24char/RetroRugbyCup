@@ -1,0 +1,24 @@
+{
+  "id": "kik-11-open-grubber",
+  "requirement": "KIK-30/KIK-32",
+  "seed": 111,
+  "attackDir": 1,
+  "context": "OPEN_PLAY",
+  "kicker": {
+    "team": "home",
+    "positionM": [50.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "chargeSeconds": 0.12,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "GRUBBER",
+    "throughPosts": false,
+    "landingToleranceM": 2.0
+  }
+}

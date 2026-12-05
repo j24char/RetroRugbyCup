@@ -1,0 +1,14 @@
+{
+  "id": "pas-12-attack-left-mirror",
+  "requirement": "PAS-02/PAS-06",
+  "seed": 59,
+  "attackDir": -1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [-1, 0]},
+  "players": [
+    {"id": "back", "team": "home", "positionM": [54, 35], "velocityMps": [-1, 0]},
+    {"id": "forward", "team": "home", "positionM": [48, 35], "velocityMps": [-1, 0]}
+  ],
+  "scriptedInput": {"joystick": [1, 0], "holdSeconds": 0.1},
+  "expected": {"targetId": "back", "receiverOutcome": "catch"}
+}

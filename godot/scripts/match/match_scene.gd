@@ -1,0 +1,297 @@
+extends Node2D
+
+const SAMPLE_MATCH_PATH: String = "res://data/dev/sample_match_config.json"
+
+var bridge: BridgeAPI
+var camera: PitchCamera
+var controller: MatchController
+var marker: UserMarker
+var ball: Ball
+var arrow: OffscreenArrow
+var ui: PlayersTestUI
+
+func _ready() -> void:
+	ProjectSettings.set_setting("input_devices/pointing/emulate_touch_from_mouse", true)
+	PlayerScaleModel.set_preset(PlayerScaleModel.default_preset_index())
+	get_window().size = Vector2i(
+		MatchConstants.WINDOW_PRESET_16_9_WIDTH,
+		MatchConstants.WINDOW_PRESET_HEIGHT
+	)
+	camera = $Camera2D as PitchCamera
+	camera.set_attack_dir(Vector2.RIGHT)
+	bridge = $BridgeAPI as BridgeAPI
+	bridge.use_local_transport()
+	bridge.envelope_received.connect(_on_bridge_envelope)
+	marker = UserMarker.new()
+	marker.name = "UserMarker"
+	marker.z_index = 0
+	$UserMarkerLayer.add_child(marker)
+	ball = Ball.new()
+	ball.name = "Ball"
+	$Entities.add_child(ball)
+	controller = MatchController.new()
+	controller.name = "MatchController"
+	add_child(controller)
+	controller.configure(
+		$Entities,
+		camera,
+		marker,
+		ball,
+		$KickTrajectoryOverlay as KickTrajectoryOverlay
+	)
+	controller.input_event_received.connect(_on_input_event)
+	ui = PlayersTestUI.new()
+	ui.name = "PlayersTestUI"
+	$HUD.add_child(ui)
+	controller.pass_status_changed.connect(ui.set_pass_status)
+	controller.kick_status_changed.connect(ui.set_kick_status)
+	controller.kick_resolved.connect(_on_kick_resolved)
+	controller.caught_on_full.connect(_on_caught_on_full)
+	controller.ball_spilled.connect(_on_ball_spilled)
+	ball.entered_touch.connect(_on_ball_entered_touch)
+	ball.entered_in_goal.connect(_on_ball_entered_in_goal)
+	ball.went_dead.connect(_on_ball_went_dead)
+	arrow = OffscreenArrow.new()
+	arrow.name = "OffscreenArrow"
+	$HUD.add_child(arrow)
+	ui.set_input_source(controller.input_source)
+	ui.button_event.connect(_on_button_event)
+	ui.settings_update.connect(_on_settings_update)
+	ui.defense_toggled.connect(controller.set_defending)
+	ui.camera_target_toggled.connect(_on_camera_target_toggled)
+	ui.stress_toggled.connect(controller.set_stress_mode)
+	ui.record_toggled.connect(_on_record_toggled)
+	ui.replay_requested.connect(_on_replay_requested)
+	ui.cycle_requested.connect(controller.cycle_controlled_player)
+	ui.ball_move_requested.connect(_move_ball)
+	ui.ball_give_requested.connect(_give_ball_to_controlled)
+	ui.ball_drop_requested.connect(controller.dev_drop_ball)
+	ui.ball_kick_requested.connect(controller.dev_kick_ball_loose)
+	ui.hitbox_toggled.connect(_set_hitboxes)
+	ui.window_preset_requested.connect(_set_window_preset)
+	ui.size_preset_requested.connect(_set_player_size_preset)
+	ui.set_size_preset(PlayerScaleModel.default_preset_index())
+	controller.teams_spawned.connect(_on_teams_spawned)
+	call_deferred("_send_sample_match")
+
+func _process(_delta: float) -> void:
+	if controller == null or controller.controlled_player == null:
+		return
+	var player: RugbyPlayer = controller.controlled_player
+	var attributes: Dictionary = player.player_definition.attributes()
+	var facing_name: String = str(FacingModel.DIRECTIONS[player.facing])
+	var home_name: String = controller.match_definition.home.team_name
+	var away_name: String = controller.match_definition.away.team_name
+	var status: String = "DEFENSE: D=SWITCH" if controller.is_defending else "ATTACK: D=EVADE"
+	var size_status: String = "Body %.0f px / %.1fx | %.1f%% screen | %.1f mm phone" % [
+		PlayerScaleModel.active_body_height_px,
+		PlayerScaleModel.active_display_scale(),
+		PlayerScaleModel.screen_height_percent(PlayerScaleModel.active_body_height_px),
+		PlayerScaleModel.physical_height_mm(PlayerScaleModel.active_body_height_px)
+	]
+	ui.set_metrics(
+		("M3B KICK TEST" if controller.kick_test_active else "M3A PASS TEST")
+		+ "  |  FPS %d\n" % Engine.get_frames_per_second()
+		+ "%s vs %s  |  seed %d  |  %d active\n" % [
+			home_name, away_name, controller.match_definition.seed, controller.players.size()
+		]
+		+ "Controlled: %02d %s (%s)  %s\n" % [
+			player.player_definition.position_number,
+			player.player_definition.player_name,
+			player.team_side,
+			status
+		]
+		+ "Speed %d  Agility %d  Strength %d  Tackling %d\n" % [
+			attributes["speed"], attributes["agility"], attributes["strength"], attributes["tackling"]
+		]
+		+ "Passing %d  Kicking %d  Stamina %d  Current %.1f\n" % [
+			attributes["passing"], attributes["kicking"], attributes["stamina"], player.current_stamina
+		]
+		+ "Velocity %.1f px/s  Facing %s  State %s\n" % [
+			player.velocity.length(), facing_name, player.state
+		]
+		+ "Frame player-update %.3f ms  avg %.3f  worst %.3f\n" % [
+			float(controller.last_update_usec) / 1000.0,
+			controller.average_update_usec / 1000.0,
+			float(controller.worst_update_usec) / 1000.0
+		]
+		+ "Away kit contrast swap: %s  |  ball camera: %s\n" % [
+			str(controller.away_kit_swapped), str(controller.camera_target_mode == "ball")
+		]
+		+ size_status + "\n"
+		+ "WASD/arrows move  J pass  K kick  L DROP  Tab cycle  M ball  V defense  1-4 size\n"
+		+ controller.get_pass_debug_text()
+		+ "\n"
+		+ controller.get_kick_debug_text()
+	)
+	ui.set_drop_available(controller.is_drop_goal_available(controller.controlled_player))
+	arrow.set_target(player, camera)
+
+func _send_sample_match() -> void:
+	var file: FileAccess = FileAccess.open(SAMPLE_MATCH_PATH, FileAccess.READ)
+	if file == null:
+		push_error("DEV-14: Sample match config is missing")
+		ui.set_event_status("ERROR: sample match config is missing")
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("DEV-14: Sample match config is invalid JSON")
+		ui.set_event_status("ERROR: sample match config is invalid JSON")
+		return
+	bridge.send({"type": "match.start", "payload": parsed})
+
+func _on_bridge_envelope(envelope: Dictionary) -> void:
+	controller.handle_envelope(envelope, true)
+	if envelope["type"] == "settings.update":
+		ui.apply_settings(controller.left_handed, controller.controls_scale)
+	elif envelope["type"] == "engine.error":
+		ui.set_event_status("ENGINE ERROR: " + str(envelope["payload"]))
+	elif envelope["type"] == "match.stats":
+		ui.set_event_status("LocalTransport: match.start received; both sample teams loaded")
+
+func _on_teams_spawned() -> void:
+	ui.set_input_source(controller.input_source)
+	ui.apply_settings(controller.left_handed, controller.controls_scale)
+	ui.set_camera_follow_ball(true)
+	var status: String = "Spawned 15 + 15 from match.start; away kit swap: %s" % str(controller.away_kit_swapped)
+	if not KickScenarioRunner.selected_fixture_path.is_empty():
+		var kick_fixture_path: String = KickScenarioRunner.selected_fixture_path
+		KickScenarioRunner.selected_fixture_path = ""
+		var kick_fixture: Dictionary = KickScenarioRunner.load_fixture(kick_fixture_path)
+		if not controller.configure_kick_scenario(kick_fixture):
+			status = "ERROR: kick scenario setup failed"
+		else:
+			status = "Kick scenario %s running" % str(kick_fixture.get("id", "unknown"))
+	elif KickTestRunner.test_active:
+		if not controller.configure_kick_test(
+			KickTestRunner.test_context,
+			KickTestRunner.attack_dir,
+			KickTestRunner.kicking,
+			KickTestRunner.difficulty,
+			KickTestRunner.grounding_y_m,
+			KickTestRunner.penalty_distance_m
+		):
+			status = "ERROR: kick test setup failed"
+		else:
+			status = "Kick Test: %s | K locks / holds to charge" % KickContext.display_name(KickTestRunner.test_context)
+	elif not PassingScenarioRunner.selected_fixture_path.is_empty():
+		var fixture_path: String = PassingScenarioRunner.selected_fixture_path
+		PassingScenarioRunner.selected_fixture_path = ""
+		var fixture: Dictionary = PassingScenarioRunner.load_fixture(fixture_path)
+		if not controller.configure_passing_scenario(fixture):
+			status = "ERROR: passing scenario setup failed"
+		else:
+			status = "Scenario %s running" % str(fixture.get("id", "unknown"))
+	elif PassingScenarioRunner.passing_test_mode:
+		PassingScenarioRunner.passing_test_mode = false
+		controller.configure_passing_test()
+		status = "Passing Test: steer while holding A PASS, release to throw"
+	ui.set_event_status(status)
+
+func _on_input_event(event: Dictionary) -> void:
+	ui.set_event_status(
+		"%s %s @ tick %d" % [
+			str(event["button"]).to_upper(),
+			"pressed" if event["pressed"] else "released",
+			int(event["tick"])
+		]
+	)
+
+func _on_button_event(button: String, pressed: bool) -> void:
+	controller.input_source.emit_button(button, pressed, controller.simulation_tick)
+
+func _on_settings_update(settings: Dictionary) -> void:
+	bridge.send({"type": "settings.update", "payload": settings})
+
+func _on_camera_target_toggled(follow_ball: bool) -> void:
+	controller.set_camera_target_mode("ball" if follow_ball else "controlled")
+
+func _on_record_toggled(enabled: bool) -> void:
+	if enabled:
+		controller.start_recording()
+		ui.set_event_status("Recording fixed-tick input stream")
+	else:
+		var path: String = controller.stop_recording()
+		ui.set_event_status("Replay saved to " + path if not path.is_empty() else "Replay save failed")
+
+func _on_replay_requested() -> void:
+	if controller.replay_last_recording():
+		ui.set_input_source(controller.input_source)
+		ui.set_event_status("Replaying the recorded command stream")
+
+func _move_ball() -> void:
+	controller.move_ball_placeholder_x(5.0)
+
+func _give_ball_to_controlled() -> void:
+	controller.dev_give_ball_to(controller.controlled_player)
+
+func _on_ball_spilled(direction: String, team: String) -> void:
+	ui.set_event_status("ball_spilled: %s (%s)" % [direction, team])
+
+func _on_ball_entered_touch(position_px: Vector2) -> void:
+	var position_m: Vector2 = PitchModel.px_to_m(position_px)
+	ui.set_event_status("Ball entered touch at %.1fm, %.1fm" % [position_m.x, position_m.y])
+
+func _on_ball_entered_in_goal(side: String) -> void:
+	ui.set_event_status("Ball entered %s in-goal" % side)
+
+func _on_ball_went_dead() -> void:
+	ui.set_event_status("Ball went dead beyond the dead-ball line")
+
+func _on_kick_resolved(result: KickResult) -> void:
+	var message: String = "Kick %s | %s | %s" % [
+		KickType.display_name(result.kick_type),
+		"THROUGH POSTS" if result.through_posts else result.goal_check_reason,
+		result.landing_zone
+	]
+	ui.set_event_status(message)
+	if result.through_posts:
+		ui.set_kick_status({"state": "resolved", "message": "KICK THROUGH POSTS"})
+
+func _on_caught_on_full(player: RugbyPlayer, inside_own_22: bool) -> void:
+	ui.set_event_status(
+		"caught_on_full: %s | own 22: %s" % [
+			player.player_definition.player_name,
+			str(inside_own_22)
+		]
+	)
+
+func _set_hitboxes(visible: bool) -> void:
+	for player: RugbyPlayer in controller.players:
+		player.set_debug_hitbox(visible)
+
+func _set_window_preset(size: Vector2i) -> void:
+	get_window().size = size
+
+func _set_player_size_preset(preset_index: int) -> void:
+	if not PlayerScaleModel.set_preset(preset_index):
+		push_error("DEV-14: Could not select player size preset %d" % preset_index)
+		return
+	ui.set_size_preset(preset_index)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and not event.echo:
+		if event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_4:
+			_set_player_size_preset(int(event.keycode) - int(KEY_1))
+		elif event.keycode == KEY_J:
+			_key_button_event("pass", event.pressed)
+		elif event.keycode == KEY_K:
+			_key_button_event("kick", event.pressed)
+		elif event.keycode == KEY_L:
+			_key_button_event("context", event.pressed)
+		elif event.keycode == KEY_SPACE:
+			_key_button_event("d", event.pressed)
+		elif event.pressed and event.keycode == KEY_TAB:
+			controller.cycle_controlled_player()
+		elif event.pressed and event.keycode == KEY_M:
+			_move_ball()
+		elif event.pressed and event.keycode == KEY_V:
+			ui.set_defending(not controller.is_defending)
+			controller.set_defending(ui.defending)
+		elif event.pressed and event.keycode == KEY_F1:
+			ui.set_overlay_visible(not ui.overlay_visible)
+		elif event.pressed and event.keycode == KEY_ESCAPE:
+			get_tree().change_scene_to_file("res://scenes/dev/DevMain.tscn")
+
+func _key_button_event(button: String, pressed: bool) -> void:
+	controller.input_source.emit_button(button, pressed, controller.simulation_tick)

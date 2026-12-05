@@ -1,0 +1,14 @@
+{
+  "id": "pas-13-equal-distance-nearer",
+  "requirement": "PAS-02",
+  "seed": 61,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "nearer", "team": "home", "positionM": [35, 35], "velocityMps": [0, 0]},
+    {"id": "farther", "team": "home", "positionM": [30, 35], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [-1, 0], "holdSeconds": 0.375},
+  "expected": {"targetId": "nearer", "receiverOutcome": "catch"}
+}

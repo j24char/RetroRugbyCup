@@ -1,0 +1,25 @@
+{
+  "id": "kik-10-wrong-posts",
+  "requirement": "KIK-05",
+  "seed": 110,
+  "attackDir": 1,
+  "context": "CONVERSION",
+  "kicker": {
+    "team": "home",
+    "positionM": [50.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.85,
+    "aim": [-1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": false,
+    "goalReason": "wrong_posts",
+    "landingToleranceM": 5.0
+  }
+}

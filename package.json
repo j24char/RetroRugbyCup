@@ -1,0 +1,8 @@
+{
+  "name": "retro-rugby-cup",
+  "private": true,
+  "scripts": {
+    "gen:bridge": "node tools/gen_bridge.js",
+    "check:bridge": "node tools/gen_bridge.js --check"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "seed": 7,
+  "mode": "exhibition",
+  "matchType": "friendly",
+  "halfLengthSeconds": 60,
+  "difficulty": "normal",
+  "userSide": "home",
+  "home": {
+    "id": "home-auckland",
+    "name": "Auckland",
+    "nationCode": "NZ",
+    "primaryColor": "#16213E",
+    "secondaryColor": "#FFFFFF",
+    "primaryKickerId": "home-10",
+    "starters": [
+      {"id":"home-1","name":"Rangi Tau","speed":72,"agility":68,"strength":82,"tackling":78,"passing":55,"kicking":48,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":2,"hairColor":1,"facialHair":0},
+      {"id":"home-2","name":"Koa Manu","speed":70,"agility":66,"strength":84,"tackling":80,"passing":52,"kicking":45,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":3,"hairColor":1,"facialHair":1},
+      {"id":"home-3","name":"Mika Ruru","speed":68,"agility":64,"strength":86,"tackling":79,"passing":50,"kicking":43,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":1,"hairColor":1,"facialHair":0},
+      {"id":"home-4","name":"Ari Paka","speed":69,"agility":67,"strength":85,"tackling":82,"passing":54,"kicking":46,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":4,"hairColor":2,"facialHair":1},
+      {"id":"home-5","name":"Tane Wire","speed":67,"agility":65,"strength":88,"tackling":83,"passing":51,"kicking":44,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":2,"hairColor":1,"facialHair":1},
+      {"id":"home-6","name":"Hemi Po","speed":74,"agility":71,"strength":80,"tackling":86,"passing":58,"kicking":52,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":5,"hairColor":1,"facialHair":0},
+      {"id":"home-7","name":"Eru Ika","speed":76,"agility":73,"strength":78,"tackling":88,"passing":60,"kicking":54,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":3,"hairColor":2,"facialHair":1},
+      {"id":"home-8","name":"Rua Koro","speed":73,"agility":70,"strength":84,"tackling":85,"passing":62,"kicking":55,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":4,"hairColor":1,"facialHair":0},
+      {"id":"home-9","name":"Leo Mai","speed":82,"agility":84,"strength":65,"tackling":70,"passing":88,"kicking":72,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":2,"hairColor":2,"facialHair":0},
+      {"id":"home-10","name":"Niko Vale","speed":78,"agility":82,"strength":68,"tackling":72,"passing":90,"kicking":92,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":6,"hairColor":1,"facialHair":1},
+      {"id":"home-11","name":"Sia Pura","speed":91,"agility":86,"strength":72,"tackling":74,"passing":68,"kicking":70,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":1,"hairColor":1,"facialHair":0},
+      {"id":"home-12","name":"Teo Nui","speed":84,"agility":88,"strength":76,"tackling":80,"passing":72,"kicking":68,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":3,"hairColor":2,"facialHair":1},
+      {"id":"home-13","name":"Oli Teva","speed":86,"agility":89,"strength":78,"tackling":82,"passing":74,"kicking":69,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":4,"hairColor":1,"facialHair":0},
+      {"id":"home-14","name":"Ira Rangi","speed":92,"agility":87,"strength":70,"tackling":76,"passing":69,"kicking":71,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":5,"hairColor":2,"facialHair":0},
+      {"id":"home-15","name":"Fynn Aro","speed":88,"agility":85,"strength":74,"tackling":78,"passing":76,"kicking":88,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":2,"hairColor":1,"facialHair":1}
+    ],
+    "bench": [
+      {"id":"home-b1","name":"Ben Haka","speed":72,"agility":68,"strength":80,"tackling":76,"passing":55,"kicking":50,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":1,"hairColor":1,"facialHair":0},
+      {"id":"home-b2","name":"Kai Rua","speed":70,"agility":69,"strength":82,"tackling":78,"passing":54,"kicking":48,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":2,"hairColor":1,"facialHair":1},
+      {"id":"home-b3","name":"Pita Awa","speed":71,"agility":67,"strength":84,"tackling":80,"passing":52,"kicking":46,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":3,"hairColor":2,"facialHair":0},
+      {"id":"home-b4","name":"Sam Eno","speed":78,"agility":76,"strength":72,"tackling":74,"passing":82,"kicking":70,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":4,"hairColor":1,"facialHair":1},
+      {"id":"home-b5","name":"Tui Koa","speed":82,"agility":80,"strength":68,"tackling":72,"passing":84,"kicking":76,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":5,"hairColor":2,"facialHair":0},
+      {"id":"home-b6","name":"Ace Nara","speed":88,"agility":86,"strength":70,"tackling":74,"passing":68,"kicking":72,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":2,"hairColor":1,"facialHair":0},
+      {"id":"home-b7","name":"Luka Rei","speed":87,"agility":84,"strength":72,"tackling":76,"passing":70,"kicking":70,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":6,"hairColor":1,"facialHair":1},
+      {"id":"home-b8","name":"Noa Tahi","speed":89,"agility":86,"strength":68,"tackling":74,"passing":72,"kicking":82,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":3,"hairColor":2,"facialHair":0}
+    ]
+  },
+  "away": {
+    "id": "away-sydney",
+    "name": "Sydney",
+    "nationCode": "AU",
+    "primaryColor": "#18213D",
+    "secondaryColor": "#D8A52B",
+    "primaryKickerId": "away-10",
+    "starters": [
+      {"id":"away-1","name":"Jack River","speed":70,"agility":66,"strength":81,"tackling":78,"passing":54,"kicking":47,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":2,"hairColor":2,"facialHair":1},
+      {"id":"away-2","name":"Max Storm","speed":69,"agility":65,"strength":83,"tackling":79,"passing":53,"kicking":46,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":3,"hairColor":1,"facialHair":0},
+      {"id":"away-3","name":"Ty Reed","speed":68,"agility":64,"strength":85,"tackling":80,"passing":51,"kicking":44,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":1,"hairColor":1,"facialHair":1},
+      {"id":"away-4","name":"Cole Banks","speed":70,"agility":67,"strength":84,"tackling":81,"passing":55,"kicking":45,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":4,"hairColor":2,"facialHair":0},
+      {"id":"away-5","name":"Ryan Coast","speed":68,"agility":66,"strength":86,"tackling":82,"passing":52,"kicking":43,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":2,"hairColor":1,"facialHair":1},
+      {"id":"away-6","name":"Finn Bay","speed":75,"agility":72,"strength":79,"tackling":85,"passing":59,"kicking":51,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":5,"hairColor":1,"facialHair":0},
+      {"id":"away-7","name":"Alex Ridge","speed":77,"agility":74,"strength":77,"tackling":87,"passing":61,"kicking":53,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":3,"hairColor":2,"facialHair":1},
+      {"id":"away-8","name":"Drew Cape","speed":74,"agility":71,"strength":83,"tackling":84,"passing":63,"kicking":54,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":4,"hairColor":1,"facialHair":0},
+      {"id":"away-9","name":"Luke Finch","speed":81,"agility":83,"strength":64,"tackling":69,"passing":87,"kicking":71,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":2,"hairColor":2,"facialHair":1},
+      {"id":"away-10","name":"Zane Hart","speed":79,"agility":81,"strength":67,"tackling":71,"passing":89,"kicking":91,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":6,"hairColor":1,"facialHair":0},
+      {"id":"away-11","name":"Jay Miles","speed":90,"agility":85,"strength":71,"tackling":73,"passing":67,"kicking":69,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":1,"hairColor":2,"facialHair":0},
+      {"id":"away-12","name":"Owen Vale","speed":83,"agility":87,"strength":75,"tackling":79,"passing":71,"kicking":67,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":3,"hairColor":1,"facialHair":1},
+      {"id":"away-13","name":"Ben Ellis","speed":85,"agility":88,"strength":77,"tackling":81,"passing":73,"kicking":68,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":4,"hairColor":1,"facialHair":0},
+      {"id":"away-14","name":"Cal West","speed":91,"agility":86,"strength":69,"tackling":75,"passing":68,"kicking":70,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":5,"hairColor":2,"facialHair":0},
+      {"id":"away-15","name":"Dean Lake","speed":87,"agility":84,"strength":73,"tackling":77,"passing":75,"kicking":87,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":2,"hairColor":1,"facialHair":1}
+    ],
+    "bench": [
+      {"id":"away-b1","name":"Todd Marsh","speed":71,"agility":67,"strength":79,"tackling":75,"passing":54,"kicking":49,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":1,"hairColor":1,"facialHair":0},
+      {"id":"away-b2","name":"Scott Pike","speed":69,"agility":68,"strength":81,"tackling":77,"passing":53,"kicking":47,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":2,"hairColor":2,"facialHair":1},
+      {"id":"away-b3","name":"Mark Dune","speed":70,"agility":66,"strength":83,"tackling":79,"passing":51,"kicking":45,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":3,"hairColor":1,"facialHair":0},
+      {"id":"away-b4","name":"Nick Grove","speed":77,"agility":75,"strength":71,"tackling":73,"passing":81,"kicking":69,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":4,"hairColor":2,"facialHair":1},
+      {"id":"away-b5","name":"Joel Brook","speed":81,"agility":79,"strength":67,"tackling":71,"passing":83,"kicking":75,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":5,"hairColor":1,"facialHair":0},
+      {"id":"away-b6","name":"Kai Hill","speed":87,"agility":85,"strength":69,"tackling":73,"passing":67,"kicking":71,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":3,"hairStyle":2,"hairColor":1,"facialHair":0},
+      {"id":"away-b7","name":"Leo Field","speed":86,"agility":83,"strength":71,"tackling":75,"passing":69,"kicking":69,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":2,"hairStyle":6,"hairColor":2,"facialHair":1},
+      {"id":"away-b8","name":"Tom Sky","speed":88,"agility":85,"strength":67,"tackling":73,"passing":71,"kicking":81,"stamina":100,"fatigue":0,"injuredMatchesRemaining":0,"skinTone":1,"hairStyle":3,"hairColor":1,"facialHair":0}
+    ]
+  }
+}

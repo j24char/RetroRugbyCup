@@ -1,0 +1,14 @@
+{
+  "id": "pas-06-forward-player-rejected",
+  "requirement": "PAS-02/PAS-06",
+  "seed": 31,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "forward", "team": "home", "positionM": [52, 35], "velocityMps": [0, 0]},
+    {"id": "legal", "team": "home", "positionM": [47, 35], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [-1, 0], "holdSeconds": 0.1},
+  "expected": {"targetId": "legal", "receiverOutcome": "catch"}
+}

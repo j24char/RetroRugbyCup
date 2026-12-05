@@ -1,0 +1,14 @@
+{
+  "id": "pas-05-forward-aim-lateral",
+  "requirement": "PAS-02/PAS-07",
+  "seed": 29,
+  "attackDir": 1,
+  "ballState": "CARRIED",
+  "passer": {"id": "passer", "team": "home", "positionM": [50, 35], "velocityMps": [0, 0]},
+  "players": [
+    {"id": "lateral", "team": "home", "positionM": [49, 38], "velocityMps": [0, 0]},
+    {"id": "other-side", "team": "home", "positionM": [49, 32], "velocityMps": [0, 0]}
+  ],
+  "scriptedInput": {"joystick": [1, 0.6], "holdSeconds": 0.2},
+  "expected": {"targetId": "lateral", "receiverOutcome": "catch"}
+}

@@ -1,0 +1,29 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/match/pitch_backdrop.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/match/pitch_grass.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/match/pitch_markings.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/match/goal_posts_base.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/match/goal_posts_upper.gd" id="5"]
+
+[node name="PitchLayer" type="Node2D"]
+
+[node name="Backdrop" type="Node2D" parent="."]
+z_index = -100
+script = ExtResource("1")
+
+[node name="Grass" type="Node2D" parent="."]
+z_index = -80
+script = ExtResource("2")
+
+[node name="Markings" type="Node2D" parent="."]
+z_index = -60
+script = ExtResource("3")
+
+[node name="GoalPostsBase" type="Node2D" parent="."]
+z_index = -40
+script = ExtResource("4")
+
+[node name="GoalPostsUpper" type="Node2D" parent="."]
+z_index = 20
+script = ExtResource("5")

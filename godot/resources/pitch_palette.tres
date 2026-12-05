@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PitchPalette" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/match/pitch_palette.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+backdrop = Color(0.0941176, 0.188235, 0.266667, 1)
+stand_base = Color(0.14902, 0.223529, 0.290196, 1)
+stand_light = Color(0.278431, 0.376471, 0.443137, 1)
+stand_dark = Color(0.0941176, 0.152941, 0.207843, 1)
+sign_accent_a = Color(0.843137, 0.47451, 0.294118, 1)
+sign_accent_b = Color(0.901961, 0.780392, 0.415686, 1)
+grass_light = Color(0.384314, 0.611765, 0.447059, 1)
+grass_dark = Color(0.309804, 0.533333, 0.392157, 1)
+in_goal_light = Color(0.509804, 0.662745, 0.431373, 1)
+in_goal_dark = Color(0.447059, 0.603922, 0.384314, 1)
+line = Color(0.941176, 0.917647, 0.827451, 1)
+post = Color(0.964706, 0.819608, 0.486275, 1)
+grid = Color(0.835294, 0.894118, 0.839216, 1)
+target = Color(0.909804, 0.47451, 0.333333, 1)
+text = Color(0.968627, 0.945098, 0.862745, 1)

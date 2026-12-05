@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  m0:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+      - name: Generate bridge types
+        run: npm run gen:bridge
+      - name: Check bridge drift
+        run: npm run check:bridge
+      - name: Lint
+        working-directory: app
+        run: npm run lint
+      - name: Typecheck
+        working-directory: app
+        run: npm run typecheck
+      - name: Jest
+        working-directory: app
+        run: npm test
+      - name: Install Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          include-templates: false
+      - name: Import Godot project
+        working-directory: godot
+        run: godot --headless --path . --import
+      - name: Pitch coordinate checks
+        working-directory: godot
+        run: godot --headless --path . -s scripts/tools/run_m0_checks.gd
+      - name: GUT
+        working-directory: godot
+        run: godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit

@@ -1,0 +1,24 @@
+{
+  "id": "kik-05-conversion-right",
+  "requirement": "SCR-02/KIK-05",
+  "seed": 105,
+  "attackDir": 1,
+  "context": "CONVERSION",
+  "kicker": {
+    "team": "home",
+    "positionM": [88.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.85,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": true,
+    "landingToleranceM": 5.0
+  }
+}

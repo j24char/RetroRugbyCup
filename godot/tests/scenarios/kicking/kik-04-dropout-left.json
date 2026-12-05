@@ -1,0 +1,25 @@
+{
+  "id": "kik-04-dropout-left",
+  "requirement": "KO-04/KIK-22",
+  "seed": 104,
+  "attackDir": -1,
+  "context": "DROP_OUT",
+  "kicker": {
+    "team": "away",
+    "positionM": [78.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.85,
+    "aim": [-1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": false,
+    "reachedKoMin": true,
+    "landingToleranceM": 10.0
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "seed": 7,
+  "clockSeconds": 60,
+  "score": {"home": 0, "away": 0},
+  "possession": "home",
+  "ballState": "loose",
+  "playerPositions": [],
+  "playerVelocities": [],
+  "scriptedInputs": ["match.start", "match.pause", "match.resume"],
+  "expectedOutcome": "ball_resumes"
+}

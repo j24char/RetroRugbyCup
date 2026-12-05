@@ -1,0 +1,25 @@
+{
+  "id": "kik-01-kickoff-right",
+  "requirement": "KO-03/KIK-22",
+  "seed": 101,
+  "attackDir": 1,
+  "context": "KICKOFF",
+  "kicker": {
+    "team": "home",
+    "positionM": [50.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "power": 0.85,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "PLACE",
+    "throughPosts": false,
+    "reachedKoMin": true,
+    "landingToleranceM": 10.0
+  }
+}

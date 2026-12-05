@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bridge.schema.json",
+  "title": "Retro Rugby Cup bridge",
+  "type": "object",
+  "$defs": {
+    "TeamSide": { "type": "string", "enum": ["home", "away"] },
+    "Position": { "type": "integer", "minimum": 1, "maximum": 15 },
+    "ScoreType": { "type": "string", "enum": ["try", "conversion", "penalty_goal", "drop_goal"] },
+    "PlayerDef": {
+      "type": "object",
+      "required": ["id", "name", "speed", "agility", "strength", "tackling", "passing", "kicking", "stamina", "fatigue", "injuredMatchesRemaining", "skinTone", "hairStyle", "hairColor", "facialHair"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" },
+        "speed": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "agility": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "strength": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "tackling": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "passing": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "kicking": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "stamina": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "fatigue": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "injuredMatchesRemaining": { "type": "integer", "minimum": 0 },
+        "skinTone": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "hairStyle": { "type": "integer" }, "hairColor": { "type": "integer" },
+        "facialHair": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "TeamDef": {
+      "type": "object",
+      "required": ["id", "name", "nationCode", "primaryColor", "secondaryColor", "starters", "bench", "primaryKickerId"],
+      "properties": {
+        "id": { "type": "string" }, "name": { "type": "string" }, "nationCode": { "type": "string" },
+        "primaryColor": { "type": "string" }, "secondaryColor": { "type": "string" },
+        "starters": { "type": "array", "items": { "$ref": "#/$defs/PlayerDef" }, "minItems": 15, "maxItems": 15 },
+        "bench": { "type": "array", "items": { "$ref": "#/$defs/PlayerDef" }, "minItems": 8, "maxItems": 8 },
+        "primaryKickerId": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "MatchConfig": {
+      "type": "object",
+      "required": ["seed", "mode", "matchType", "halfLengthSeconds", "difficulty", "userSide", "home", "away"],
+      "properties": {
+        "seed": { "type": "integer" },
+        "mode": { "type": "string", "enum": ["exhibition", "world_cup"] },
+        "matchType": { "type": "string", "enum": ["pool", "knockout", "friendly"] },
+        "halfLengthSeconds": { "type": "integer", "enum": [120, 180, 300] },
+        "difficulty": { "type": "string", "enum": ["easy", "normal", "hard"] },
+        "userSide": { "$ref": "#/$defs/TeamSide" },
+        "home": { "$ref": "#/$defs/TeamDef" }, "away": { "$ref": "#/$defs/TeamDef" }
+      },
+      "additionalProperties": false
+    },
+    "PlayerMatchStats": {
+      "type": "object",
+      "required": ["tryAssists", "metersGained", "carries", "passesCompleted", "tacklesMade", "tacklesMissed", "lineBreaks", "turnoversWon", "minutesPlayed"],
+      "properties": {
+        "tryAssists": { "type": "integer" }, "metersGained": { "type": "number" },
+        "carries": { "type": "integer" }, "passesCompleted": { "type": "integer" },
+        "tacklesMade": { "type": "integer" }, "tacklesMissed": { "type": "integer" },
+        "lineBreaks": { "type": "integer" }, "turnoversWon": { "type": "integer" },
+        "minutesPlayed": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "TeamMatchStats": {
+      "type": "object",
+      "required": ["finalScore", "possessionPercent", "territoryPercent", "totalMetersGained", "tries", "tacklesMade", "tackleSuccessPercent", "ruckRetentionPercent", "penaltiesConceded", "scrumsWon", "scrumsLost", "lineoutsWon", "lineoutsLost"],
+      "properties": {
+        "finalScore": { "type": "integer" }, "possessionPercent": { "type": "number" },
+        "territoryPercent": { "type": "number" }, "totalMetersGained": { "type": "number" },
+        "tries": { "type": "integer" }, "tacklesMade": { "type": "integer" },
+        "tackleSuccessPercent": { "type": "number" }, "ruckRetentionPercent": { "type": "number" },
+        "penaltiesConceded": { "type": "integer" }, "scrumsWon": { "type": "integer" },
+        "scrumsLost": { "type": "integer" }, "lineoutsWon": { "type": "integer" }, "lineoutsLost": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "TeamResult": {
+      "type": "object",
+      "required": ["points", "tries", "conversions", "penaltyGoals", "dropGoals"],
+      "properties": {
+        "points": { "type": "integer" }, "tries": { "type": "integer" },
+        "conversions": { "type": "integer" }, "penaltyGoals": { "type": "integer" }, "dropGoals": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "MatchResult": {
+      "type": "object",
+      "required": ["home", "away", "winner", "decidedBy", "playerStats", "teamStats", "squadUpdates"],
+      "properties": {
+        "home": { "$ref": "#/$defs/TeamResult" }, "away": { "$ref": "#/$defs/TeamResult" },
+        "winner": { "anyOf": [{ "$ref": "#/$defs/TeamSide" }, { "const": "draw" }] },
+        "decidedBy": { "type": "string", "enum": ["regulation", "extra_time", "kick_shootout"] },
+        "playerStats": { "type": "object", "additionalProperties": { "$ref": "#/$defs/PlayerMatchStats" } },
+        "teamStats": { "type": "object", "additionalProperties": { "$ref": "#/$defs/TeamMatchStats" } },
+        "squadUpdates": { "type": "object", "additionalProperties": {
+          "type": "object",
+          "required": ["fatigueEnd", "newInjuryMatches", "minutes"],
+          "properties": { "fatigueEnd": { "type": "integer" }, "newInjuryMatches": { "type": "integer" }, "minutes": { "type": "number" } },
+          "additionalProperties": false
+        } }
+      },
+      "additionalProperties": false
+    },
+    "CommandEnvelope": {
+      "type": "object",
+      "required": ["type", "payload"],
+      "properties": {
+        "type": { "type": "string", "enum": ["match.start", "match.pause", "match.resume", "match.quit", "settings.update"] },
+        "payload": { "oneOf": [{ "$ref": "#/$defs/MatchConfig" }, { "type": "object" }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "required": ["type", "payload"],
+      "properties": {
+        "type": { "type": "string", "enum": ["engine.ready", "match.score", "match.half_time", "match.injury", "match.full_time", "match.stats", "engine.error"] },
+        "payload": { "type": "object" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

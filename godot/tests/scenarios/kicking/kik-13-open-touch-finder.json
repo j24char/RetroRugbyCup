@@ -1,0 +1,24 @@
+{
+  "id": "kik-13-open-touch-finder",
+  "requirement": "KIK-30/KIK-32",
+  "seed": 113,
+  "attackDir": 1,
+  "context": "OPEN_PLAY",
+  "kicker": {
+    "team": "home",
+    "positionM": [50.0, 35.0],
+    "kicking": 100,
+    "strength": 70,
+    "speed": 70,
+    "agility": 70
+  },
+  "input": {
+    "chargeSeconds": 0.9,
+    "aim": [1.0, 0.0]
+  },
+  "expected": {
+    "kickType": "TOUCH_FINDER",
+    "throughPosts": false,
+    "landingToleranceM": 15.0
+  }
+}
