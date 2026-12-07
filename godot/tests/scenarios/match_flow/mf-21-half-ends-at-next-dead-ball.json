@@ -1,0 +1,36 @@
+{
+  "id": "mf-21-half-ends-at-next-dead-ball",
+  "requirement": "MAT-03",
+  "description": "Clock at 0 with play live: the half ends at the next whistle (touch), not before",
+  "seed": 120,
+  "start": "open_play",
+  "userSide": "none",
+  "clockRemainingS": 1,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 14,
+    "positionM": [
+      40,
+      62
+    ],
+    "runDir": [
+      0,
+      1
+    ]
+  },
+  "stopWhen": {
+    "state": "HALF_TIME",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "OPEN_PLAY",
+      "BALL_IN_TOUCH",
+      "HALF_TIME"
+    ],
+    "statesExclude": [
+      "LINEOUT_SETUP"
+    ]
+  }
+}

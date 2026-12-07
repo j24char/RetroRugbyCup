@@ -1,0 +1,37 @@
+{
+  "id": "mf-28-ruck-recovered-after-time-ends-half",
+  "requirement": "MAT-03",
+  "description": "A ruck ball recovered after time ends the half",
+  "seed": 127,
+  "start": "open_play",
+  "userSide": "none",
+  "clockRemainingS": 0.4,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    }
+  ],
+  "stopWhen": {
+    "state": "HALF_TIME",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "statesInclude": [
+      "TACKLE_RESOLUTION",
+      "BREAKDOWN",
+      "OPEN_PLAY",
+      "HALF_TIME"
+    ],
+    "lastEventContains": "ruck ball recovered after time"
+  }
+}

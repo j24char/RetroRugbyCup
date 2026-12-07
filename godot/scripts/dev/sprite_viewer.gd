@@ -91,6 +91,7 @@ func _build_ui() -> void:
 	_build_raw_panel()
 	_build_direction_gallery()
 	_build_kick_gallery()
+	_build_m4_gallery()
 	_build_variant_galleries()
 
 func _build_direction_gallery() -> void:
@@ -196,6 +197,40 @@ func _build_kick_gallery() -> void:
 					MatchConstants.PLAYER_SPRITE_FRAME_HEIGHT_ART_PX
 				)
 				frame_strip.add_child(preview)
+
+var m4_gallery_anchor: Control
+
+# ART-06 (M4): every tackle/breakdown animation frame for all eight directions.
+func _build_m4_gallery() -> void:
+	_add_section_heading(_gallery, "M4 tackle, fall, grounded, get-up, ruck bind, fend and sidestep (all directions)")
+	m4_gallery_anchor = _gallery.get_child(_gallery.get_child_count() - 1) as Control
+	var legend: Label = Label.new()
+	var names: Array[String] = []
+	for animation: Dictionary in PlayerSpriteFactory.M4_ANIMATIONS:
+		names.append("%s (%d)" % [str(animation["name"]), int(animation["frames"])])
+	legend.text = "Columns left to right: " + ", ".join(names)
+	_gallery.add_child(legend)
+	for direction_index: int in range(DIRECTIONS.size()):
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 1)
+		_gallery.add_child(row)
+		var title: Label = Label.new()
+		title.text = "%s %s" % [DIRECTIONS[direction_index].to_upper(), "" if direction_index < 5 else "(mirror)"]
+		title.custom_minimum_size.x = 90.0
+		row.add_child(title)
+		for animation: Dictionary in PlayerSpriteFactory.M4_ANIMATIONS:
+			var first_column: int = PlayerSpriteFactory.m4_animation_column(str(animation["name"]))
+			for frame: int in range(int(animation["frames"])):
+				var preview: TextureRect = _make_static_preview(
+					_make_player(2, 1, 2, 1), Color("#16213E"), Color.WHITE, direction_index, first_column + frame
+				)
+				preview.custom_minimum_size = Vector2(
+					MatchConstants.PLAYER_SPRITE_FRAME_WIDTH_ART_PX, MatchConstants.PLAYER_SPRITE_FRAME_HEIGHT_ART_PX
+				)
+				row.add_child(preview)
+			var spacer: Control = Control.new()
+			spacer.custom_minimum_size.x = 8.0
+			row.add_child(spacer)
 
 func _build_variant_galleries() -> void:
 	var neutral_primary: Color = Color("#183253")

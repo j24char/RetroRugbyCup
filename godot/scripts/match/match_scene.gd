@@ -9,6 +9,15 @@ var marker: UserMarker
 var ball: Ball
 var arrow: OffscreenArrow
 var ui: PlayersTestUI
+var breakdown_ground_overlay: BreakdownOverlay
+var breakdown_bar_overlay: BreakdownOverlay
+var match_hud: MatchHud
+var match_flow_fixture_live: bool = false
+
+func _physics_process(_delta: float) -> void:
+	if match_flow_fixture_live and controller != null:
+		MatchFlowScenarioRunner.post_tick(controller, controller.ball.carrier)
+		MatchFlowScenarioRunner.pre_tick(controller)
 
 func _ready() -> void:
 	ProjectSettings.set_setting("input_devices/pointing/emulate_touch_from_mouse", true)
@@ -71,6 +80,38 @@ func _ready() -> void:
 	ui.window_preset_requested.connect(_set_window_preset)
 	ui.size_preset_requested.connect(_set_player_size_preset)
 	ui.set_size_preset(PlayerScaleModel.default_preset_index())
+	breakdown_ground_overlay = BreakdownOverlay.new()
+	breakdown_ground_overlay.name = "BreakdownGroundOverlay"
+	breakdown_ground_overlay.layer_mode = BreakdownOverlay.LAYER_GROUND
+	$RuckOffsideOverlay.add_child(breakdown_ground_overlay)
+	breakdown_bar_overlay = BreakdownOverlay.new()
+	breakdown_bar_overlay.name = "BreakdownBarOverlay"
+	breakdown_bar_overlay.layer_mode = BreakdownOverlay.LAYER_BAR
+	breakdown_bar_overlay.z_index = 45
+	add_child(breakdown_bar_overlay)
+	breakdown_ground_overlay.controller = controller
+	breakdown_bar_overlay.controller = controller
+	ui.overlay_toggled.connect(func(visible: bool) -> void:
+		breakdown_ground_overlay.debug_visible = visible
+		breakdown_bar_overlay.debug_visible = visible
+	)
+	controller.flow.tackle_system.tackle_made.connect(func(_payload: Dictionary) -> void: ui.set_event_status("tackle_made"))
+	controller.flow.tackle_system.evade_succeeded.connect(func(payload: Dictionary) -> void: ui.set_event_status("evade_succeeded: " + str(payload.get("evade_kind", ""))))
+	controller.flow.breakdown.turnover_won.connect(func(team: String) -> void: ui.set_event_status("TURNOVER won by " + team))
+	match_hud = MatchHud.new()
+	match_hud.name = "MatchHud"
+	$HUD.add_child(match_hud)
+	controller.match_flow.banner_requested.connect(match_hud.show_banner)
+	controller.match_flow.score_changed.connect(func(event: Dictionary) -> void:
+		bridge.emit_event("match.score", event)
+	)
+	controller.match_flow.half_time_reached.connect(func(payload: Dictionary) -> void:
+		bridge.emit_event("match.half_time", payload)
+	)
+	controller.match_flow.full_time_reached.connect(func(result: Dictionary) -> void:
+		bridge.emit_event("match.full_time", result)
+		ui.set_event_status("FULL TIME: %s" % JSON.stringify(result))
+	)
 	controller.teams_spawned.connect(_on_teams_spawned)
 	call_deferred("_send_sample_match")
 
@@ -90,7 +131,7 @@ func _process(_delta: float) -> void:
 		PlayerScaleModel.physical_height_mm(PlayerScaleModel.active_body_height_px)
 	]
 	ui.set_metrics(
-		("M3B KICK TEST" if controller.kick_test_active else "M3A PASS TEST")
+		("M5 MATCH" if controller.match_flow.enabled else "M4 BREAKDOWN TEST" if controller.flow.dev_joiner != null else ("M3B KICK TEST" if controller.kick_test_active else "M3A PASS TEST"))
 		+ "  |  FPS %d\n" % Engine.get_frames_per_second()
 		+ "%s vs %s  |  seed %d  |  %d active\n" % [
 			home_name, away_name, controller.match_definition.seed, controller.players.size()
@@ -123,8 +164,15 @@ func _process(_delta: float) -> void:
 		+ controller.get_pass_debug_text()
 		+ "\n"
 		+ controller.get_kick_debug_text()
+		+ "\n"
+		+ controller.flow.debug_text()
+		+ "\n"
+		+ controller.match_flow.debug_text()
 	)
-	ui.set_drop_available(controller.is_drop_goal_available(controller.controlled_player))
+	ui.set_context_action(controller.flow.context_action())
+	match_hud.set_scoreboard(controller.match_flow.scoreboard_text() if controller.match_flow.enabled else "")
+	if ui.defending != controller.is_defending:
+		ui.set_defending(controller.is_defending)
 	arrow.set_target(player, camera)
 
 func _send_sample_match() -> void:
@@ -154,7 +202,20 @@ func _on_teams_spawned() -> void:
 	ui.apply_settings(controller.left_handed, controller.controls_scale)
 	ui.set_camera_follow_ball(true)
 	var status: String = "Spawned 15 + 15 from match.start; away kit swap: %s" % str(controller.away_kit_swapped)
-	if not KickScenarioRunner.selected_fixture_path.is_empty():
+	if not BreakdownScenarioRunner.selected_fixture_path.is_empty() or BreakdownScenarioRunner.test_active:
+		var breakdown_fixture: Dictionary = BreakdownScenarioRunner.test_config
+		if not BreakdownScenarioRunner.selected_fixture_path.is_empty():
+			breakdown_fixture = BreakdownScenarioRunner.load_fixture(BreakdownScenarioRunner.selected_fixture_path)
+			BreakdownScenarioRunner.selected_fixture_path = ""
+		if not BreakdownScenarioRunner.apply(controller, breakdown_fixture):
+			status = "ERROR: breakdown setup failed"
+		else:
+			status = "Breakdown %s | L=contextual C, Space=EVADE/SWITCH, F1 overlay" % str(breakdown_fixture.get("id", "test"))
+			ui.set_kick_status({"state": "idle"})
+			breakdown_ground_overlay.debug_visible = true
+			breakdown_bar_overlay.debug_visible = true
+			ui.set_overlay_visible(true)
+	elif not KickScenarioRunner.selected_fixture_path.is_empty():
 		var kick_fixture_path: String = KickScenarioRunner.selected_fixture_path
 		KickScenarioRunner.selected_fixture_path = ""
 		var kick_fixture: Dictionary = KickScenarioRunner.load_fixture(kick_fixture_path)
@@ -182,6 +243,18 @@ func _on_teams_spawned() -> void:
 			status = "ERROR: passing scenario setup failed"
 		else:
 			status = "Scenario %s running" % str(fixture.get("id", "unknown"))
+	elif not MatchFlowScenarioRunner.selected_fixture_path.is_empty():
+		var flow_fixture: Dictionary = MatchFlowScenarioRunner.load_fixture(MatchFlowScenarioRunner.selected_fixture_path)
+		MatchFlowScenarioRunner.selected_fixture_path = ""
+		if MatchFlowScenarioRunner.apply(controller, flow_fixture):
+			match_flow_fixture_live = true
+			status = "Match-flow scenario %s running" % str(flow_fixture.get("id", "?"))
+		else:
+			status = "ERROR: match-flow scenario setup failed"
+	elif MatchFlow.play_match_requested:
+		MatchFlow.play_match_requested = false
+		controller.match_flow.start_match(controller.match_payload)
+		status = "Play match: F5 last 10 s, F6 end period, F7 carrier to try line, F8 carrier to touch"
 	elif PassingScenarioRunner.passing_test_mode:
 		PassingScenarioRunner.passing_test_mode = false
 		controller.configure_passing_test()
@@ -290,8 +363,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			controller.set_defending(ui.defending)
 		elif event.pressed and event.keycode == KEY_F1:
 			ui.set_overlay_visible(not ui.overlay_visible)
+		elif event.pressed and event.keycode == KEY_F5 and controller.match_flow.enabled:
+			controller.match_flow.cheat_last_ten_seconds()
+		elif event.pressed and event.keycode == KEY_F6 and controller.match_flow.enabled:
+			controller.match_flow.cheat_skip_to_period_end()
+		elif event.pressed and event.keycode == KEY_F7:
+			_cheat_move_carrier(Vector2(1.0, 0.0))
+		elif event.pressed and event.keycode == KEY_F8:
+			_cheat_move_carrier(Vector2(0.0, 1.0))
+		elif event.pressed and event.keycode == KEY_R and BreakdownScenarioRunner.test_active:
+			BreakdownScenarioRunner.apply(controller, BreakdownScenarioRunner.test_config)
+			ui.set_event_status("Breakdown Test restarted")
 		elif event.pressed and event.keycode == KEY_ESCAPE:
+			BreakdownScenarioRunner.test_active = false
 			get_tree().change_scene_to_file("res://scenes/dev/DevMain.tscn")
+
+# DEV-04 cheat: teleport the carrier 2 m short of the try line (axis x) or 1 m from touch (axis y).
+func _cheat_move_carrier(axis: Vector2) -> void:
+	var carrier: RugbyPlayer = controller.ball.carrier
+	if carrier == null:
+		return
+	var position_m: Vector2 = carrier.position_m()
+	if axis.x > 0.0:
+		position_m.x = PitchModel.opp_try_line_x(Vector2(float(carrier.attack_dir), 0.0)) - float(carrier.attack_dir) * 2.0
+	else:
+		position_m.y = MatchConstants.BOTTOM_TOUCHLINE_M - 1.0
+	carrier.global_position = PitchModel.meters_to_px(position_m)
 
 func _key_button_event(button: String, pressed: bool) -> void:
 	controller.input_source.emit_button(button, pressed, controller.simulation_tick)

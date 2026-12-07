@@ -18,6 +18,9 @@ var height_m: float = 0.0
 var _shadow: BallShadow
 var _visible_in_world: bool = true
 var _spin_phase: float = 0.0
+# The ball only spins while it is travelling after a kick. Passes, lineout throws,
+# spills, drops and a ball lying still on the ground never spin.
+var spin_from_kick: bool = false
 var _last_zone: String = PitchModel.ZONE_PLAY_AREA
 var _dead_emitted: bool = false
 
@@ -29,6 +32,7 @@ func _ready() -> void:
 	add_child(_shadow)
 
 func carry_by(player: RugbyPlayer, emit_pickup: bool = true) -> void:
+	spin_from_kick = false
 	if player == null:
 		push_error("CTL-02: A carried ball requires a player")
 		return
@@ -68,6 +72,7 @@ func release_to(
 ) -> bool:
 	if state != MatchConstants.BALL_STATE_CARRIED or carrier == null:
 		return false
+	spin_from_kick = false
 	var previous_carrier: RugbyPlayer = carrier
 	var origin_px: Vector2 = previous_carrier.global_position
 	previous_carrier.set_carrying_placeholder(false)
@@ -110,6 +115,7 @@ func release_from_ground(
 ) -> bool:
 	if state != MatchConstants.BALL_STATE_LOOSE:
 		return false
+	spin_from_kick = false
 	global_position = origin_px
 	if not flight.start_flight(
 		origin_px,
@@ -134,6 +140,7 @@ func release_from_ground(
 	return true
 
 func begin_drop_bounce(position_px: Vector2, duration_s: float, height_m_value: float) -> bool:
+	spin_from_kick = false
 	if carrier != null:
 		carrier.set_carrying_placeholder(false)
 	carrier = null
@@ -161,6 +168,7 @@ func begin_drop_bounce(position_px: Vector2, duration_s: float, height_m_value: 
 	return true
 
 func drop_at(position_px: Vector2, velocity_px_s: Vector2) -> void:
+	spin_from_kick = false
 	if carrier != null:
 		carrier.set_carrying_placeholder(false)
 	carrier = null
@@ -172,19 +180,41 @@ func drop_at(position_px: Vector2, velocity_px_s: Vector2) -> void:
 	_shadow.visible = true
 	queue_redraw()
 
+# TKL-04: the ball is placed on the ground at the breakdown; it is not LOOSE, so it can
+# only be taken by the recovery / turnover rules (never by the loose-ball auto-pickup).
+func place_at_breakdown(position_px: Vector2) -> void:
+	spin_from_kick = false
+	if carrier != null:
+		var previous_carrier: RugbyPlayer = carrier
+		carrier = null
+		previous_carrier.set_carrying_placeholder(false)
+	global_position = position_px
+	flight.start_rolling(position_px, Vector2.ZERO)
+	state = MatchConstants.BALL_STATE_AT_BREAKDOWN
+	height_m = 0.0
+	_visible_in_world = true
+	_shadow.visible = true
+	_shadow.refresh()
+	queue_redraw()
+
 func advance(delta: float) -> void:
 	if state == MatchConstants.BALL_STATE_CARRIED:
 		update_carried_position()
+		return
+	if state == MatchConstants.BALL_STATE_AT_BREAKDOWN:
 		return
 	if state == MatchConstants.BALL_STATE_DEAD:
 		return
 	var events: Array[String] = flight.step(delta)
 	global_position = flight.position_px
 	height_m = flight.height_m
-	_spin_phase = fposmod(
-		_spin_phase + MatchConstants.BALL_SPIN_FPS * TAU / MatchConstants.BALL_SPIN_FRAME_COUNT * delta,
-		TAU
-	)
+	if spin_from_kick and flight.stage == BallFlight.Stage.STOPPED:
+		spin_from_kick = false
+	if is_spinning():
+		_spin_phase = fposmod(
+			_spin_phase + MatchConstants.BALL_SPIN_FPS * TAU / MatchConstants.BALL_SPIN_FRAME_COUNT * delta,
+			TAU
+		)
 	if state == MatchConstants.BALL_STATE_IN_FLIGHT and flight.stage != BallFlight.Stage.FLIGHT:
 		state = MatchConstants.BALL_STATE_LOOSE
 	for event: String in events:
@@ -199,6 +229,7 @@ func advance(delta: float) -> void:
 	queue_redraw()
 
 func mark_dead() -> void:
+	spin_from_kick = false
 	state = MatchConstants.BALL_STATE_DEAD
 	height_m = 0.0
 	_shadow.visible = false
@@ -216,6 +247,7 @@ func set_zone(zone: String) -> void:
 	_last_zone = zone
 
 func reset_for_match(position_px: Vector2) -> void:
+	spin_from_kick = false
 	if is_instance_valid(carrier):
 		carrier.set_carrying_placeholder(false)
 	carrier = null
@@ -234,6 +266,17 @@ func previous_zone() -> String:
 
 func is_low_enough_for_pickup() -> bool:
 	return height_m <= MatchConstants.BALL_PICKUP_MAX_HEIGHT_M
+
+# Marks the current flight as a kick, so the ball spins until it comes to rest.
+func mark_kicked() -> void:
+	if state == MatchConstants.BALL_STATE_IN_FLIGHT:
+		spin_from_kick = true
+
+func is_spinning() -> bool:
+	return spin_from_kick and flight.stage != BallFlight.Stage.STOPPED
+
+func spin_phase() -> float:
+	return _spin_phase
 
 func is_visible_in_world() -> bool:
 	return _visible_in_world

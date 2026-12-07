@@ -67,8 +67,8 @@ const PLAYER_SPRITE_FRAME_WIDTH_ART_PX: int = 40
 const PLAYER_SPRITE_FRAME_HEIGHT_ART_PX: int = 40
 const SPRITE_ART_BODY_PX: float = 32.0
 const PLAYER_SPRITE_DIRECTION_COUNT: int = 8
-const PLAYER_SPRITE_ANIMATION_COUNT: int = 6
-const PLAYER_SPRITE_ATLAS_FRAMES: int = 25
+const PLAYER_SPRITE_ANIMATION_COUNT: int = 15
+const PLAYER_SPRITE_ATLAS_FRAMES: int = 51
 const PLAYER_BODY_HEIGHT_PX: float = 64.0
 const PLAYER_DISPLAY_SCALE: float = PLAYER_BODY_HEIGHT_PX / SPRITE_ART_BODY_PX
 const PLAYER_SPRITE_FEET_ANCHOR_X_ART_PX: float = 20.0
@@ -79,8 +79,10 @@ const PLAYER_PHYSICAL_REFERENCE_SCREEN_HEIGHT_PX: float = 1080.0
 const PLAYER_PHYSICAL_REFERENCE_SCREEN_HEIGHT_MM: float = 65.0
 const PLAYER_REFERENCE_HEIGHT_M: float = 1.85
 const PX_PER_METER_Z: float = PLAYER_BODY_HEIGHT_PX / PLAYER_REFERENCE_HEIGHT_M
-const PLAYER_HITBOX_BODY_HEIGHT_RATIO: float = 0.2
-const PLAYER_SEPARATION_BODY_HEIGHT_RATIO: float = 1.5
+# Collision/hit box: shoulders (art row 15) to knees (art row 32), torso width (art x 12-28).
+const PLAYER_HITBOX_TOP_ART_ROW: float = 15.0
+const PLAYER_HITBOX_BOTTOM_ART_ROW: float = 32.0
+const PLAYER_HITBOX_HALF_WIDTH_ART_PX: float = 8.0
 const PLAYER_SHADOW_WIDTH_BODY_HEIGHT_RATIO: float = 1.0
 const PLAYER_SHADOW_HEIGHT_BODY_HEIGHT_RATIO: float = 0.18
 const PLAYER_SHADOW_Y_OFFSET_BODY_HEIGHT_RATIO: float = -0.05
@@ -171,6 +173,7 @@ const KICK_GRUBBER_POST_LANDING_BOUNCES: int = 2
 const KICK_GRUBBER_POST_LANDING_SPEED_DECAY: float = 0.66
 const KICK_ACCURACY_PREVIEW_CONE_SCALE: float = 1.0
 const KICK_CONTACT_DELAY_S: float = 0.16
+const KICK_CATCH_MIN_DISTANCE_M: float = 3.0
 const KICK_ANIMATION_FPS: float = 12.0
 const KICK_SFX_HZ: float = 92.0
 const KICK_SFX_DURATION_S: float = 0.16
@@ -325,3 +328,171 @@ const DEV_SAMPLE_HOME_RATING: int = 85
 const DEV_SAMPLE_AWAY_RATING: int = 55
 
 const GODOT_STANDALONE_HALF_S: int = 60
+
+# --- M4: tackles, breakdown, and ball recovery (PRD 7.11, Section 13) ---
+const SIM_TICKS_PER_S: int = PLAYER_SIMULATION_HZ
+const BALL_STATE_AT_BREAKDOWN: String = "ON_GROUND_AT_BREAKDOWN"
+
+# TKL-01/02: tackle attempt and success model.
+const TACKLE_RADIUS_M: float = 1.2
+const TACKLE_USER_AUTO_RADIUS_M: float = 0.6
+const TACKLE_BUTTON_RANGE_M: float = 2.5
+const TACKLE_BUFFER_S: float = 0.3
+const TACKLE_DURATION_S: float = 0.35
+const TACKLE_CONTACT_S: float = 0.15
+const TACKLE_CONTACT_REACH_M: float = 1.8
+const TACKLE_LUNGE_SPEED_MPS: float = 5.0
+const TACKLE_BASE_PROBABILITY: float = 0.70
+const TACKLE_SKILL_SCALE: float = 0.60
+const TACKLE_W_TACKLING: float = 0.60
+const TACKLE_W_TACKLER_STRENGTH: float = 0.40
+const TACKLE_W_CARRIER_STRENGTH: float = 0.40
+const TACKLE_W_CARRIER_AGILITY: float = 0.35
+const TACKLE_W_CARRIER_SPEED: float = 0.25
+const TACKLE_FRONT_BONUS: float = 0.10
+const TACKLE_SIDE_BONUS: float = 0.0
+const TACKLE_REAR_BONUS: float = -0.15
+const TACKLE_FRONT_MIN_COS: float = 0.5
+const TACKLE_REAR_MAX_COS: float = -0.5
+const TACKLE_EXTRA_TACKLER_BONUS: float = 0.12
+const TACKLE_MIN_PROBABILITY: float = 0.15
+const TACKLE_MAX_PROBABILITY: float = 0.95
+const TACKLER_STUMBLE_S: float = 0.8
+const GET_UP_S: float = 0.8
+# TKL-04: landing offsets (meters, along attackDir and across the pitch).
+const BALL_PLACEMENT_OFFSET_M: float = 0.6
+const TACKLER_LANDING_OFFSET_X_M: float = 0.9
+const TACKLER_LANDING_OFFSET_Y_M: float = 0.4
+
+# TKL-03: evade.
+const SIDESTEP_WINDOW_MIN_S: float = 0.10
+const SIDESTEP_WINDOW_MAX_S: float = 0.30
+const SIDESTEP_PERPENDICULAR_MAX_COS: float = 0.5
+const SIDESTEP_IMPULSE_MPS: float = 3.0
+const FEND_RANGE_M: float = 1.8
+const FEND_FRONT_MIN_COS: float = 0.5
+const FEND_WINDOW_S: float = 0.30
+const FEND_BASE_PROBABILITY: float = 0.50
+const FEND_STRENGTH_SCALE: float = 1.2
+const FEND_MIN_PROBABILITY: float = 0.10
+const FEND_MAX_PROBABILITY: float = 0.90
+const EVADE_ANIMATION_S: float = 0.25
+
+# ATT-02: stamina costs.
+const STAMINA_COST_TACKLE: float = 4.0
+const STAMINA_COST_TACKLED: float = 5.0
+const STAMINA_COST_RUCK_JOIN: float = 2.0
+const STAMINA_COST_RUCK_PER_S: float = 3.0
+
+# TKL-10/11: rolling away.
+const ROLL_AWAY_S: float = 1.5
+const RUCK_CHANNEL_W_M: float = 2.0
+const RUCK_CHANNEL_LENGTH_M: float = 5.0
+const ROLL_AWAY_SPEED_MPS: float = 1.6
+const ROLL_AWAY_CLEARANCE_M: float = 0.3
+const ROLL_AWAY_ASSIST_DELAY_S: float = 0.2
+const ROLL_AWAY_FAIL_EASY: float = 0.12
+const ROLL_AWAY_FAIL_NORMAL: float = 0.06
+const ROLL_AWAY_FAIL_HARD: float = 0.02
+const ASSISTED_ROLL_AWAY_DEFAULT: bool = true
+
+# BRK-01..08.
+const BREAKDOWN_RADIUS_M: float = 3.0
+const BRK_MIN_S: float = 0.6
+const BRK_TIMEOUT_S: float = 6.0
+# M4 soft-lock fix: PICK UP left unpressed this long while available -> the 9 picks up.
+const BRK_USER_AUTO_PICKUP_S: float = 6.0
+const TURNOVER_HOLD_S: float = 1.5
+const BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED: bool = false
+const BRK_BIND_SNAP_M: float = 1.2
+const BRK_TIMER_BAR_WIDTH_PX: float = 72.0
+const BRK_TIMER_BAR_HEIGHT_PX: float = 6.0
+const BRK_TIMER_BAR_OFFSET_Y_PX: float = 96.0
+const BRK_OVERLAY_LINE_WIDTH_PX: float = 3.0
+const BRK_OVERLAY_SEGMENTS: int = 48
+
+# REC-01..04.
+const CPU_PICKUP_DELAY_MIN_S: float = 0.5
+const CPU_PICKUP_DELAY_MAX_S: float = 2.0
+const RECOVERY_ARRIVAL_SLACK_M: float = 0.6
+const RECOVERY_ARRIVE_SLOWDOWN_M: float = 3.0
+const RECOVERY_ARRIVE_MIN_MAGNITUDE: float = 0.2
+const RECOVERY_DISTANCE_TIE_EPSILON_M: float = 0.0001
+
+# CTL-01: defending control.
+const CTL_SWITCH_HYSTERESIS_M: float = 2.0
+const CTL_SWITCH_MIN_HOLD_S: float = 0.5
+const CTL_MANUAL_SWITCH_HOLD_S: float = 1.5
+const CTL_SWITCH_CYCLE_RESET_S: float = 1.0
+
+# DEV-04/05: Breakdown Test and scenarios (temporary dev behaviors; replaced in M7).
+const DEV_DEFENDER_REACTION_S: float = 0.25
+const DEV_DEFENDER_CHASE_SPEED_RATIO: float = 1.0
+const DEV_DEFENDER_ENGAGE_RADIUS_M: float = 6.0
+const DEV_CARRIER_RUN_MAGNITUDE: float = 0.75
+const DEV_DEFENDER_COUNT: int = 2
+const DEV_JOINER_DEFAULT_DELAY_S: float = 0.4
+const DEV_JOINER_SPEED_RATIO: float = 1.0
+const BRK_TEST_CARRIER_START_M: Vector2 = Vector2(50.0, 35.0)
+const BRK_TEST_MAX_JOINERS: int = 5
+const BRK_SCENARIO_DIR: String = "res://tests/scenarios/breakdown"
+const BRK_SOAK_SEQUENCES: int = 200
+const BRK_SOAK_MAX_STATE_S: float = 15.0
+const BRK_TEST_DEFAULT_ATTRIBUTE: int = 60
+const BRK_TEST_PARK_START_M: Vector2 = Vector2(6.0, 2.0)
+const BRK_TEST_PARK_SPACING_M: float = 2.0
+const BRK_TEST_DEFAULT_MAX_S: float = 10.0
+
+# --- M5: match flow (PRD 7.1-7.8, Section 13) ---
+const OVERRUN_MAX_S: float = 10.0
+const EXTRA_TIME_PERIOD_S: float = 60.0
+const HALF_TIME_BREAK_S: float = 3.0
+const SETUP_MAX_S: float = 3.0
+const SETUP_ARRIVAL_SLACK_M: float = 0.4
+const SETUP_JOG_MAGNITUDE: float = 0.8
+const POINTS_TRY: int = 5
+const POINTS_CONVERSION: int = 2
+const POINTS_PENALTY_GOAL: int = 3
+const POINTS_DROP_GOAL: int = 3
+const TRY_DIVE_S: float = 0.35
+const TRY_DIVE_DISTANCE_M: float = 1.2
+const SCORE_CELEBRATION_S: float = 1.5
+const BALL_IN_TOUCH_PAUSE_S: float = 1.0
+const SCRUM_STUB_PAUSE_S: float = 1.5
+const KICK_RESULT_SETTLE_S: float = 0.6
+const CPU_SET_PIECE_DELAY_S: float = 0.8
+const CPU_KICKOFF_MIN_DEPTH_M: float = 15.0
+const CPU_KICKOFF_MAX_DEPTH_M: float = 30.0
+const CPU_KICKOFF_MAX_LATERAL_M: float = 15.0
+const CPU_DROPOUT_MIN_DEPTH_M: float = 25.0
+const CPU_DROPOUT_MAX_DEPTH_M: float = 40.0
+const LINEOUT_MIN_X_M: float = 5.0
+const LINEOUT_MAX_X_M: float = 95.0
+const LINEOUT_JUMPER_POSITIONS: Array[int] = [4, 5, 6]
+const LINEOUT_JUMPER_DISTANCES_M: Array[float] = [6.0, 9.0, 12.0]
+const LINEOUT_WIN_CHANCES: Array[float] = [0.90, 0.80, 0.70]
+const LINEOUT_STRENGTH_SCALE: float = 0.004
+const LINEOUT_MIN_WIN_CHANCE: float = 0.4
+const LINEOUT_MAX_WIN_CHANCE: float = 0.97
+const LINEOUT_CPU_WEIGHTS: Array[float] = [0.5, 0.3, 0.2]
+const LINEOUT_THROW_APEX_M: float = 3.2
+const LINEOUT_THROW_FLIGHT_S: float = 0.55
+const LINEOUT_TEAM_GAP_M: float = 1.0
+const SHOOTOUT_KICKS_EACH: int = 3
+# SCR-02 CPU goal-kick probability: base + kicking - distance - angle, shifted by difficulty.
+const CPU_GOAL_BASE: float = 0.55
+const CPU_GOAL_KICKING_SCALE: float = 0.004
+const CPU_GOAL_FREE_DISTANCE_M: float = 15.0
+const CPU_GOAL_DISTANCE_PENALTY: float = 0.008
+const CPU_GOAL_ANGLE_PENALTY_PER_DEG: float = 0.004
+const CPU_GOAL_DIFFICULTY_SHIFT: Dictionary = {"easy": -0.08, "normal": 0.0, "hard": 0.08}
+const CPU_GOAL_MIN: float = 0.1
+const CPU_GOAL_MAX: float = 0.95
+const CPU_GOAL_MISS_WIDE_M: float = 1.6
+const SHOOTOUT_DISTANCE_M: float = 22.0
+const FORMATION_DIR: String = "res://data/formations"
+const MATCH_FLOW_SCENARIO_DIR: String = "res://tests/scenarios/match_flow"
+const MATCH_FLOW_SOAK_MAX_STATE_S: float = 30.0
+const HUD_SCOREBOARD_FONT_SIZE: int = 26
+const HUD_BANNER_FONT_SIZE: int = 56
+const HUD_BANNER_S: float = 1.6

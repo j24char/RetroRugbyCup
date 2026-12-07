@@ -1,8 +1,8 @@
 class_name RugbyPlayer
 extends CharacterBody2D
 
-const STATE_IDLE: String = "idle"
-const STATE_RUNNING: String = "running"
+const STATE_IDLE: String = PlayerStates.IDLE
+const STATE_RUNNING: String = PlayerStates.RUNNING
 
 var player_definition: PlayerDefinition
 var team_side: String = "home"
@@ -14,8 +14,18 @@ var current_stamina: float = 100.0
 var facing: int = FacingModel.EAST
 var state: String = STATE_IDLE
 var controlled: bool = false
-var is_grounded: bool = false
+# M4: the M3a placeholder flag is now derived from the real body state (TKL-04).
+var is_grounded: bool:
+	get:
+		return PlayerStates.is_grounded(state)
+	set(value):
+		if value and not PlayerStates.is_grounded(state):
+			set_body_state(PlayerStates.GROUNDED_TACKLED)
+		elif not value and PlayerStates.is_grounded(state):
+			set_body_state(PlayerStates.IDLE)
 var is_injured: bool = false
+var state_ticks: int = 0
+var state_timer_ticks: int = 0
 var show_hitbox: bool = false
 var last_update_usec: int = 0
 var _input_direction: Vector2 = Vector2.ZERO
@@ -23,7 +33,7 @@ var _input_magnitude: float = 0.0
 var _sprite: AnimatedSprite2D
 var _name_label: Label
 var _shadow: Polygon2D
-var _hitbox_shape: CircleShape2D
+var _hitbox_shape: RectangleShape2D
 var _hitbox_node: CollisionShape2D
 var _applied_body_height_px: float = -1.0
 var _action_animation_ticks_remaining: int = 0
@@ -50,14 +60,77 @@ func set_move_command(direction: Vector2, magnitude: float) -> void:
 	_input_magnitude = clampf(magnitude, 0.0, 1.0)
 
 func set_carrying_placeholder(carrying: bool) -> void:
-	state = MatchConstants.BALL_CARRYING_STATE if carrying else STATE_IDLE
+	if carrying and PlayerStates.is_standing(state):
+		_change_state(PlayerStates.CARRYING)
+	elif not carrying and state == PlayerStates.CARRYING:
+		_change_state(PlayerStates.IDLE)
+
+# M4 body-state API. duration_ticks > 0 makes the state timed (stumble, get-up, lunge).
+func set_body_state(new_state: String, duration_ticks: int = 0) -> void:
+	if not PlayerStates.ALL.has(new_state):
+		push_error("TKL-04: Unknown player state " + new_state)
+		return
+	_change_state(new_state)
+	state_timer_ticks = maxi(duration_ticks, 0)
+	if not PlayerStates.can_move(new_state):
+		velocity = Vector2.ZERO
+		_input_direction = Vector2.ZERO
+		_input_magnitude = 0.0
+	_action_animation_ticks_remaining = 0
+	_update_animation()
+
+# Called once per fixed tick by MatchController so timed states are deterministic.
+func advance_state_timer() -> void:
+	state_ticks += 1
+	if state_timer_ticks <= 0:
+		return
+	state_timer_ticks -= 1
+	if state_timer_ticks == 0 and (state == PlayerStates.STUMBLING or state == PlayerStates.GETTING_UP):
+		set_body_state(PlayerStates.IDLE)
+
+func is_bound() -> bool:
+	return PlayerStates.is_bound(state)
+
+func is_down_or_bound() -> bool:
+	return PlayerStates.is_grounded(state) or PlayerStates.is_bound(state) or state == PlayerStates.GETTING_UP
+
+func can_handle_ball() -> bool:
+	return PlayerStates.can_handle_ball(state) and not is_injured
+
+func can_tackle() -> bool:
+	return PlayerStates.can_tackle(state) and not is_injured
+
+func is_standing_unbound() -> bool:
+	return PlayerStates.is_standing(state) and not is_injured
+
+func position_m() -> Vector2:
+	return PitchModel.px_to_m(global_position)
+
+func drain_stamina(amount: float) -> void:
+	current_stamina = clampf(current_stamina - amount, 0.0, 100.0)
+
+func play_action_animation(animation_base: String, seconds: float) -> void:
+	if _sprite == null or animation_frames == null:
+		return
+	var animation_name: String = animation_base + "_" + PlayerSpriteFactory.DIRECTIONS[facing]
+	if not animation_frames.has_animation(animation_name):
+		push_error("ART-06: Missing animation " + animation_name)
+		return
+	_action_animation_ticks_remaining = SimTicks.from_seconds(seconds)
+	_sprite.speed_scale = 1.0
+	_sprite.play(animation_name)
+
+func _change_state(new_state: String) -> void:
+	if state != new_state:
+		state_ticks = 0
+	state = new_state
 
 func passing_candidate_data() -> Dictionary:
 	return {
 		"id": name,
 		"team_side": team_side,
 		"position_px": global_position,
-		"grounded": is_grounded,
+		"grounded": not can_handle_ball(),
 		"injured": is_injured,
 		"agility": player_definition.agility,
 		"speed": player_definition.speed,
@@ -67,6 +140,9 @@ func passing_candidate_data() -> Dictionary:
 
 func set_debug_hitbox(visible: bool) -> void:
 	show_hitbox = visible
+	# Draw the debug box over the sprite so the shoulders-to-knees extent is visible.
+	if _sprite != null:
+		_sprite.show_behind_parent = visible
 	queue_redraw()
 
 func _ready() -> void:
@@ -87,12 +163,19 @@ func _physics_process(delta: float) -> void:
 		push_error("PLY-05: RugbyPlayer requires a player definition")
 		set_physics_process(false)
 		return
-	if is_grounded:
-		velocity = Vector2.ZERO
+	if not PlayerStates.can_move(state):
+		if state == PlayerStates.TACKLING:
+			# TKL-01: the lunge velocity is set by TackleSystem.
+			global_position += velocity * delta
+		else:
+			velocity = Vector2.ZERO
+		_tick_action_animation()
 		last_update_usec = Time.get_ticks_usec() - update_start_usec
 		return
 	var separation_direction: Vector2 = _separation_direction()
-	var steering: Vector2 = _input_direction * _input_magnitude + separation_direction * MatchConstants.PLAYER_SEPARATION_STEER
+	# TKL-03: a stumbling tackler ignores input until TACKLER_STUMBLE_S expires.
+	var input_scale: float = 0.0 if state == PlayerStates.STUMBLING else 1.0
+	var steering: Vector2 = _input_direction * _input_magnitude * input_scale + separation_direction * MatchConstants.PLAYER_SEPARATION_STEER
 	var steering_magnitude: float = minf(steering.length(), 1.0)
 	var result: Dictionary = MovementModel.simulate_step(
 		velocity,
@@ -111,21 +194,24 @@ func _physics_process(delta: float) -> void:
 		facing = FacingModel.quantize(velocity, facing)
 	else:
 		facing = FacingModel.idle_facing(attack_dir)
-	if state != MatchConstants.BALL_CARRYING_STATE:
-		state = (
+	if PlayerStates.is_locomotion(state):
+		_change_state(
 			STATE_RUNNING
 			if velocity.length() > MatchConstants.PLAYER_IDLE_SPEED_THRESHOLD_PX_S
 			else STATE_IDLE
 		)
+	_tick_action_animation()
+	if show_hitbox:
+		queue_redraw()
+	last_update_usec = Time.get_ticks_usec() - update_start_usec
+
+func _tick_action_animation() -> void:
 	if _action_animation_ticks_remaining > 0:
 		_action_animation_ticks_remaining -= 1
 		if _action_animation_ticks_remaining == 0:
 			_update_animation()
 	else:
 		_update_animation()
-	if show_hitbox:
-		queue_redraw()
-	last_update_usec = Time.get_ticks_usec() - update_start_usec
 
 func play_kick_animation(kick_animation: String) -> void:
 	if _sprite == null or animation_frames == null:
@@ -144,14 +230,11 @@ func play_kick_animation(kick_animation: String) -> void:
 
 func _draw() -> void:
 	if show_hitbox:
-		draw_arc(
-			Vector2(0.0, -PlayerScaleModel.hitbox_radius_px(PlayerScaleModel.active_body_height_px)),
-			PlayerScaleModel.hitbox_radius_px(PlayerScaleModel.active_body_height_px),
-			0.0,
-			TAU,
-			24,
+		draw_rect(
+			PlayerScaleModel.hitbox_rect_px(PlayerScaleModel.active_body_height_px),
 			Color(1.0, 0.2, 0.1, 0.8),
-			MatchConstants.PITCH_ART_PX
+			false,
+			MatchConstants.PITCH_ART_PX * 0.66
 		)
 
 func _build_visuals() -> void:
@@ -184,7 +267,7 @@ func _build_hitbox() -> void:
 	area.collision_mask = 0
 	area.monitoring = false
 	_hitbox_node = CollisionShape2D.new()
-	_hitbox_shape = CircleShape2D.new()
+	_hitbox_shape = RectangleShape2D.new()
 	_hitbox_node.shape = _hitbox_shape
 	area.add_child(_hitbox_node)
 	add_child(area)
@@ -213,23 +296,33 @@ func _sync_scale() -> void:
 		))
 	_shadow.polygon = shadow_points
 	_shadow.position.y = PlayerScaleModel.shadow_y_offset_px(body_height)
-	_hitbox_shape.radius = PlayerScaleModel.hitbox_radius_px(body_height)
-	_hitbox_node.position.y = -body_height / 2.0
+	var hitbox: Rect2 = PlayerScaleModel.hitbox_rect_px(body_height)
+	_hitbox_shape.size = hitbox.size
+	_hitbox_node.position = hitbox.get_center()
 	_applied_body_height_px = body_height
 	queue_redraw()
 
 func _separation_direction() -> Vector2:
+	# Players push apart only while their shoulders-to-knees boxes overlap.
 	var total: Vector2 = Vector2.ZERO
-	var separation_radius: float = PlayerScaleModel.separation_radius_px(
-		PlayerScaleModel.active_body_height_px
-	)
+	var hitbox: Rect2 = PlayerScaleModel.hitbox_rect_px(PlayerScaleModel.active_body_height_px)
+	var own_box: Rect2 = Rect2(global_position + hitbox.position, hitbox.size)
 	for node: Node in get_tree().get_nodes_in_group("rugby_players"):
 		if node == self or not node is RugbyPlayer:
 			continue
-		var offset: Vector2 = global_position - (node as RugbyPlayer).global_position
-		var distance: float = offset.length()
-		if distance > 0.0 and distance < separation_radius:
-			total += offset / distance * (1.0 - distance / separation_radius)
+		# M4: grounded and ruck-bound players do not block movement, and opponents do not
+		# separate (contact between a carrier and a tackler must be possible; TKL-01).
+		var other: RugbyPlayer = node as RugbyPlayer
+		if other.is_grounded or other.is_bound() or other.team_side != team_side:
+			continue
+		var other_box: Rect2 = Rect2(other.global_position + hitbox.position, hitbox.size)
+		var overlap: Rect2 = own_box.intersection(other_box)
+		if overlap.size.x <= 0.0 or overlap.size.y <= 0.0:
+			continue
+		var offset: Vector2 = global_position - other.global_position
+		if offset.is_zero_approx():
+			offset = Vector2.RIGHT if str(name) > str(other.name) else Vector2.LEFT
+		total += offset.normalized() * (overlap.get_area() / hitbox.get_area())
 	if total.is_zero_approx():
 		return Vector2.ZERO
 	return total.normalized()
@@ -238,6 +331,13 @@ func _update_animation() -> void:
 	if _sprite == null or animation_frames == null:
 		return
 	var suffix: String = PlayerSpriteFactory.DIRECTIONS[facing]
+	var state_animation: String = PlayerSpriteFactory.state_animation(state)
+	if not state_animation.is_empty():
+		_sprite.speed_scale = 1.0
+		var state_name: String = state_animation + "_" + suffix
+		if _sprite.animation != state_name and animation_frames.has_animation(state_name):
+			_sprite.play(state_name)
+		return
 	var speed: float = velocity.length()
 	var animation_name: String = "idle_" + suffix
 	if speed > MatchConstants.PLAYER_IDLE_SPEED_THRESHOLD_PX_S:

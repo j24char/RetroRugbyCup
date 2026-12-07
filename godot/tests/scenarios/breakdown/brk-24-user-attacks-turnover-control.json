@@ -1,0 +1,64 @@
+{
+  "id": "brk-24-user-attacks-turnover-control",
+  "requirement": "BRK-04/CTL-01",
+  "description": "User attacks and loses the ruck: control auto-switches to the home defender nearest the new carrier",
+  "seed": 231,
+  "attackDir": -1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      49,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        92,
+        35
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 13,
+      "positionM": [
+        53,
+        38
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 8,
+      "atS": 0.0,
+      "mode": "instant"
+    }
+  ],
+  "expected": {
+    "outcome": "turnover",
+    "possession": "away",
+    "controlledTeam": "home",
+    "controlled": 13
+  }
+}

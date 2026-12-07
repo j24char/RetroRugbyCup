@@ -6,7 +6,7 @@ func update(controller: MatchController, target_px: Vector2) -> void:
 		var team: Team = controller.home_team if side == "home" else controller.away_team
 		var ranked: Array[Dictionary] = []
 		for player: RugbyPlayer in team.players:
-			if player.is_grounded or player.is_injured:
+			if not player.can_handle_ball():
 				continue
 			ranked.append({
 				"player": player,

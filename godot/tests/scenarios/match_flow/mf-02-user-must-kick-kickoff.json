@@ -1,0 +1,22 @@
+{
+  "id": "mf-02-user-must-kick-kickoff",
+  "requirement": "KO-06/KIK-20",
+  "description": "User team kicks off: the meter waits for the user; nothing launches without input",
+  "seed": 101,
+  "start": "kickoff",
+  "userSide": "home",
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "KICKOFF_IN_FLIGHT",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "state": "PRE_KICKOFF_SETUP",
+    "carrierPosition": 10,
+    "controlledPosition": 10,
+    "statesExclude": [
+      "KICKOFF_IN_FLIGHT"
+    ]
+  }
+}

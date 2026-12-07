@@ -1,0 +1,39 @@
+{
+  "id": "brk-27-dev-defender-chases-and-tackles",
+  "requirement": "TKL-01",
+  "description": "No scripted tackle: the temporary DevDefenderBehavior chases and tackles after its reaction delay",
+  "seed": 261,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": true
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      58,
+      36
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        44,
+        32
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 9
+  }
+}

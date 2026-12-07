@@ -156,6 +156,19 @@ static func goal_check(
 		result["reason"] = "through_posts"
 	return result
 
+# SCR-02: CPU conversions (and shootout kicks) succeed with this probability; the angle is
+# measured from the line through the posts' centre, perpendicular to the try line.
+static func cpu_goal_probability(kicking: float, distance_m: float, angle_deg: float, difficulty: String) -> float:
+	return clampf(
+		MatchConstants.CPU_GOAL_BASE
+			+ MatchConstants.CPU_GOAL_KICKING_SCALE * (kicking - 50.0)
+			- MatchConstants.CPU_GOAL_DISTANCE_PENALTY * maxf(distance_m - MatchConstants.CPU_GOAL_FREE_DISTANCE_M, 0.0)
+			- MatchConstants.CPU_GOAL_ANGLE_PENALTY_PER_DEG * absf(angle_deg)
+			+ float(MatchConstants.CPU_GOAL_DIFFICULTY_SHIFT.get(difficulty, 0.0)),
+		MatchConstants.CPU_GOAL_MIN,
+		MatchConstants.CPU_GOAL_MAX
+	)
+
 static func is_goal_context(context: KickContext.Value) -> bool:
 	return (
 		context == KickContext.Value.CONVERSION

@@ -1,0 +1,42 @@
+{
+  "id": "brk-20-assisted-roll-away",
+  "requirement": "TKL-10/TKL-11",
+  "description": "User tackler with assistedRollAway: out of the channel by 1.5 s",
+  "seed": 191,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "defense",
+  "assistedRollAway": true,
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        30,
+        35
+      ]
+    }
+  ],
+  "maxS": 8,
+  "expected": {
+    "outcome": "recovered",
+    "rollInChannel": false
+  }
+}

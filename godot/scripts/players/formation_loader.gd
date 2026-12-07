@@ -1,7 +1,8 @@
 class_name FormationLoader
 extends RefCounted
 
-static func load_positions(path: String, attack_dir: int, anchor_m: Vector2) -> Dictionary:
+# y_sign mirrors y offsets (lineouts measure y "into the field" from either touchline).
+static func load_positions(path: String, attack_dir: int, anchor_m: Vector2, y_sign: float = 1.0) -> Dictionary:
 	if attack_dir != -1 and attack_dir != 1:
 		push_error("FRM-06: attack_dir must be -1 or 1")
 		return {}
@@ -33,7 +34,7 @@ static func load_positions(path: String, attack_dir: int, anchor_m: Vector2) -> 
 		if typeof(offset["y"]) != TYPE_INT and typeof(offset["y"]) != TYPE_FLOAT:
 			push_error("FRM-06: Formation y offset must be numeric")
 			return {}
-		var mirrored_offset: Vector2 = Vector2(float(offset["x"]) * attack_dir, float(offset["y"]))
+		var mirrored_offset: Vector2 = Vector2(float(offset["x"]) * attack_dir, float(offset["y"]) * y_sign)
 		var meter_position: Vector2 = anchor_m + mirrored_offset
 		positions[position] = PitchModel.clamp_to_pitch(meter_position, 0.0)
 	return positions

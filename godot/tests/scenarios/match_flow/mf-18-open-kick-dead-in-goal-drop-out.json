@@ -1,0 +1,40 @@
+{
+  "id": "mf-18-open-kick-dead-in-goal-drop-out",
+  "requirement": "KO-05/18.1-9",
+  "description": "An open-play kick dies in the away in-goal: away drop-out from their 22, CPU kicks it",
+  "seed": 117,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      70,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        120,
+        35
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "KICKOFF_IN_FLIGHT",
+    "count": 1
+  },
+  "maxS": 14,
+  "expected": {
+    "statesInclude": [
+      "OPEN_PLAY",
+      "DROP_OUT_SETUP",
+      "KICKOFF_IN_FLIGHT"
+    ],
+    "subState": "drop_out"
+  }
+}

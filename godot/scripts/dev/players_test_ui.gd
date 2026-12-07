@@ -138,6 +138,12 @@ func set_drop_available(available: bool) -> void:
 	context_button.disabled = not available
 	context_button.text = "DROP" if available else "—"
 
+# INP-02/INP-03: slot C shows the current contextual action (ROLL AWAY, PICK UP, RUCK, TACKLE, DROP).
+func set_context_action(action: String) -> void:
+	var context_button: Button = _buttons.get("context") as Button
+	context_button.disabled = action.is_empty()
+	context_button.text = action if not action.is_empty() else "—"
+
 func set_overlay_visible(value: bool) -> void:
 	overlay_visible = value
 	_debug_label.visible = value

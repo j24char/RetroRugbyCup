@@ -1,0 +1,75 @@
+{
+  "id": "brk-07-dip-at-1-4s-resets-timer",
+  "requirement": "BRK-04",
+  "description": "2v1 for 84 ticks, a second attacker binds at 1.4 s (reset), a third defender at 2.0 s: turnover 90 ticks later",
+  "seed": 71,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        6,
+        35
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 8,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "attack",
+      "positionNumber": 4,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "attack",
+      "positionNumber": 5,
+      "atS": 1.4,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 3,
+      "atS": 2.0,
+      "mode": "instant"
+    }
+  ],
+  "maxS": 12,
+  "expected": {
+    "outcome": "turnover",
+    "pickerTeam": "away",
+    "breakdownTicks": 210,
+    "resolvedTick": 218
+  }
+}

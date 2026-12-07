@@ -25,13 +25,16 @@ func _build_menu() -> void:
     var menu: VBoxContainer = $Menu/MenuItems
     menu.add_theme_constant_override("separation", 8)
     _add_button(menu, "Play match", _play_match)
-    _add_button(menu, "Players Test", _play_match)
+    _add_button(menu, "Players Test", _players_test)
     _add_button(menu, "Passing Test", _passing_test)
     _add_button(menu, "Kick Test", _kick_test)
     _add_button(menu, "Sprite Viewer", _sprite_viewer)
     _add_button(menu, "Pitch Test", _pitch_test)
     _add_button(menu, "Scenarios", _open_scenarios)
     _add_button(menu, "Kicking Scenarios", _open_kicking_scenarios)
+    _add_button(menu, "Breakdown Test", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/BreakdownTestSetup.tscn"))
+    _add_button(menu, "Breakdown Scenarios", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/BreakdownScenarios.tscn"))
+    _add_button(menu, "Match Flow Scenarios", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/MatchFlowScenarios.tscn"))
     _add_button(menu, "Sim headless", _sim_headless)
     _add_button(menu, "Window 19.5:9", func() -> void: _set_window_preset(MatchConstants.WINDOW_PRESET_19_5_9_WIDTH))
     _add_button(menu, "Window 20:9", func() -> void: _set_window_preset(MatchConstants.WINDOW_PRESET_20_9_WIDTH))
@@ -94,22 +97,39 @@ func _send_sample_start() -> void:
     var payload: Variant = JSON.parse_string(file.get_as_text())
     bridge.send({"type": "match.start", "payload": payload})
 
+func _players_test() -> void:
+    MatchFlow.play_match_requested = false
+    BreakdownScenarioRunner.test_active = false
+    BreakdownScenarioRunner.selected_fixture_path = ""
+    PassingScenarioRunner.passing_test_mode = false
+    PassingScenarioRunner.selected_fixture_path = ""
+    get_tree().change_scene_to_file("res://scenes/MatchScene.tscn")
+
 func _play_match() -> void:
+    MatchFlow.play_match_requested = true
+    BreakdownScenarioRunner.test_active = false
+    BreakdownScenarioRunner.selected_fixture_path = ""
     PassingScenarioRunner.passing_test_mode = false
     PassingScenarioRunner.selected_fixture_path = ""
     get_tree().change_scene_to_file("res://scenes/MatchScene.tscn")
 
 func _passing_test() -> void:
+    BreakdownScenarioRunner.test_active = false
+    BreakdownScenarioRunner.selected_fixture_path = ""
     PassingScenarioRunner.passing_test_mode = true
     PassingScenarioRunner.selected_fixture_path = ""
     get_tree().change_scene_to_file("res://scenes/MatchScene.tscn")
 
 func _kick_test() -> void:
+    BreakdownScenarioRunner.test_active = false
+    BreakdownScenarioRunner.selected_fixture_path = ""
     PassingScenarioRunner.passing_test_mode = false
     PassingScenarioRunner.selected_fixture_path = ""
     get_tree().change_scene_to_file("res://scenes/dev/KickTestSetup.tscn")
 
 func _open_kicking_scenarios() -> void:
+    BreakdownScenarioRunner.test_active = false
+    BreakdownScenarioRunner.selected_fixture_path = ""
     get_tree().change_scene_to_file("res://scenes/dev/KickingScenarios.tscn")
 
 func _pitch_test() -> void:
@@ -122,6 +142,8 @@ func _set_window_preset(width: int) -> void:
     get_window().size = Vector2i(width, MatchConstants.WINDOW_PRESET_HEIGHT)
 
 func _open_scenarios() -> void:
+    BreakdownScenarioRunner.test_active = false
+    BreakdownScenarioRunner.selected_fixture_path = ""
     get_tree().change_scene_to_file("res://scenes/dev/PassingScenarios.tscn")
 
 func _sim_headless() -> void:

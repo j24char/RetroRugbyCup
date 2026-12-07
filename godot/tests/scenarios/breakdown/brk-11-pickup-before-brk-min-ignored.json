@@ -1,0 +1,59 @@
+{
+  "id": "brk-11-pickup-before-brk-min-ignored",
+  "requirement": "BRK-05/REC-01",
+  "description": "PICK UP before 36 ticks does nothing; a later press recovers",
+  "seed": 101,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        45.9,
+        35
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 13,
+      "positionM": [
+        44,
+        41
+      ]
+    }
+  ],
+  "scriptedInputs": [
+    {
+      "atS": 0.5,
+      "button": "context"
+    },
+    {
+      "atS": 0.75,
+      "button": "context"
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 9,
+    "breakdownTicks": 36
+  }
+}

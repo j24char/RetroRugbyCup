@@ -1,0 +1,66 @@
+{
+  "id": "brk-08-equal-numbers-no-turnover",
+  "requirement": "BRK-04/BRK-05",
+  "description": "2v2 never turns over; the CPU 9 recovers",
+  "seed": 81,
+  "attackDir": -1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      49,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        55,
+        33
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 8,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "attack",
+      "positionNumber": 4,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "attack",
+      "positionNumber": 5,
+      "atS": 0.0,
+      "mode": "instant"
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 9
+  }
+}

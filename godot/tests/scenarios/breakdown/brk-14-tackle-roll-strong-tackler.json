@@ -1,0 +1,41 @@
+{
+  "id": "brk-14-tackle-roll-strong-tackler",
+  "requirement": "TKL-02",
+  "description": "Seeded success roll: strong front-on tackler",
+  "seed": 132,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "velocityMps": [
+      5,
+      0
+    ],
+    "run": true,
+    "attributes": {
+      "strength": 40,
+      "agility": 40,
+      "speed": 40
+    }
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ],
+    "attributes": {
+      "tackling": 95,
+      "strength": 90
+    }
+  },
+  "expected": {
+    "outcome": "made"
+  }
+}

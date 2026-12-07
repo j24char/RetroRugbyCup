@@ -73,7 +73,7 @@ func _draw() -> void:
 func _arc_point(flight: BallFlight, progress: float) -> Vector2:
 	return (
 		flight.flight_position_at(progress)
-		- Vector2.UP * flight.flight_height_at(progress) * MatchConstants.PX_PER_METER_Z
+		+ Vector2.UP * flight.flight_height_at(progress) * MatchConstants.PX_PER_METER_Z
 	)
 
 func _draw_landing_marker(point: Vector2) -> void:

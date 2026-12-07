@@ -101,6 +101,22 @@ var _update_sample_count: int = 0
 var _stress_frame_count: int = 0
 var _last_replay_path: String = ""
 var _sprite_frames: SpriteFrames
+# M4: possession, per-team attack direction, and the tackle/breakdown flow (PRD 7.3, 7.11).
+var flow: TackleBreakdownFlow
+var team_in_possession: String = ""
+var attack_dir_by_team: Dictionary = {"home": 1, "away": -1}
+var user_team: String = "home"
+var dev_carrier_autorun: bool = false
+var scenario_start_tick: int = 0
+var scripted_joystick: Array[Dictionary] = []
+var scripted_tackle: Dictionary = {}
+var scripted_events: Array[Dictionary] = []
+# M5: match flow (clock, restarts, scoring) and the set-piece ball lock.
+var match_flow: MatchFlow
+var set_piece_ball_lock: bool = false
+# One-shot: the next launched kick flies exactly at its target (CPU goal kicks whose outcome
+# was already rolled with KickModel.cpu_goal_probability).
+var next_kick_exact: bool = false
 
 func configure(
 	entity_node: Node2D,
@@ -122,6 +138,10 @@ func configure(
 	ball_position = PitchModel.meters_to_px(MatchConstants.PLACEHOLDER_BALL_M)
 	ball.global_position = ball_position
 	_sprite_frames = PlayerSpriteFactory.build_frames(PlayerSpriteFactory.load_texture())
+	flow = TackleBreakdownFlow.new()
+	flow.configure(self)
+	match_flow = MatchFlow.new()
+	match_flow.configure(self)
 	pass_target_marker = PassTargetMarker.new()
 	pass_target_marker.name = "PassTargetMarker"
 	pass_target_marker.z_index = 15
@@ -192,6 +212,17 @@ func load_match(payload: Dictionary, use_dev_ratings: bool = false) -> bool:
 		initial_position += 15
 	set_controlled_player(players[initial_position])
 	is_defending = false
+	user_team = match_definition.user_side
+	attack_dir_by_team = {"home": 1, "away": -1}
+	team_in_possession = controlled_player.team_side
+	dev_carrier_autorun = false
+	if match_flow != null:
+		match_flow.stop()
+	if flow != null:
+		flow.dev_defenders = null
+		flow.dev_joiner = null
+		flow.set_options(user_team, MatchConstants.ASSISTED_ROLL_AWAY_DEFAULT, "normal", MatchConstants.BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED)
+		flow.reset(0)
 	if ball == null:
 		push_error("CTL-02: MatchController requires a Ball entity")
 		return false
@@ -227,6 +258,7 @@ func apply_settings(settings: Variant) -> void:
 func _physics_process(delta: float) -> void:
 	if players.is_empty():
 		return
+	_apply_scripted_dev_input()
 	var command: Dictionary = input_source.command_for_tick(simulation_tick)
 	var move: Dictionary = command["move"]
 	_last_joystick = Vector2(float(move["x"]), float(move["y"]))
@@ -237,10 +269,11 @@ func _physics_process(delta: float) -> void:
 		elif event["button"] == "kick":
 			_handle_kick_button(bool(event["pressed"]), int(event["tick"]))
 		elif event["button"] == "context" and bool(event["pressed"]):
-			if is_drop_goal_available(controlled_player):
-				start_drop_goal(controlled_player)
-		if event["button"] == "d" and event["pressed"] and is_defending:
-			switch_to_nearest_ball_teammate()
+			# INP-02 slot C is contextual: ROLL AWAY / PICK UP / RUCK / TACKLE / DROP.
+			flow.handle_context_press(int(event["tick"]), _last_joystick)
+		if event["button"] == "d" and event["pressed"]:
+			# INP-02 slot D: EVADE when attacking, SWITCH when defending.
+			flow.handle_d_press(int(event["tick"]), _last_joystick)
 	var magnitude: float = float(move["magnitude"])
 	if stress_mode:
 		for player: RugbyPlayer in players:
@@ -273,12 +306,39 @@ func _physics_process(delta: float) -> void:
 		)
 	if dev_support_enabled:
 		dev_support_behavior.update(self)
+	if dev_carrier_autorun and ball.carrier != null and ball.carrier != controlled_player:
+		ball.carrier.set_move_command(Vector2(float(ball.carrier.attack_dir), 0.0), MatchConstants.DEV_CARRIER_RUN_MAGNITUDE)
+	flow.step(simulation_tick, delta)
 	_advance_ball(delta)
+	match_flow.step(simulation_tick)
 	if kick_drop_pending:
 		_advance_drop_goal_window()
 	simulation_tick += 1
 
+# DEV-05 breakdown fixtures: tick-exact joystick changes and a scripted tackle start.
+func _apply_scripted_dev_input() -> void:
+	for entry: Dictionary in scripted_joystick:
+		if int(entry["tick"]) == simulation_tick:
+			input_source.set_joystick(entry["direction"], float(entry["magnitude"]))
+	if not scripted_tackle.is_empty() and int(scripted_tackle["tick"]) <= simulation_tick:
+		var tackler: RugbyPlayer = scripted_tackle["tackler"]
+		var carrier: RugbyPlayer = scripted_tackle["carrier"]
+		if flow.start_tackle(tackler, carrier, simulation_tick):
+			scripted_tackle.clear()
+	for entry: Dictionary in scripted_events:
+		if int(entry["tick"]) != simulation_tick:
+			continue
+		var target: RugbyPlayer = entry["player"]
+		if str(entry["action"]) == "ground":
+			target.set_body_state(PlayerStates.GROUNDED_TACKLED)
+		elif str(entry["action"]) == "injure":
+			target.is_injured = true
+
 func _handle_pass_button(pressed: bool, event_tick: int) -> void:
+	# TCH-04: during a user lineout the PASS hold chooses the jumper.
+	if match_flow != null and match_flow.wants_pass_input():
+		match_flow.handle_pass_button(pressed, event_tick)
+		return
 	if pressed:
 		if (
 			kick_mode_a_aiming
@@ -287,8 +347,7 @@ func _handle_pass_button(pressed: bool, event_tick: int) -> void:
 			or kick_windup_ticks_remaining > 0
 			or ball.state != MatchConstants.BALL_STATE_CARRIED
 			or ball.carrier != controlled_player
-			or controlled_player.is_grounded
-			or controlled_player.is_injured
+			or not controlled_player.can_handle_ball()
 		):
 			_emit_pass_status({"state": "unavailable", "message": "PASS unavailable"})
 			return
@@ -365,14 +424,13 @@ func _launch_pass(passer: RugbyPlayer, selection: Dictionary) -> bool:
 		or passer == null
 		or passer.state != MatchConstants.BALL_CARRYING_STATE
 		or ball.carrier != passer
-		or passer.is_grounded
-		or passer.is_injured
+		or not passer.can_handle_ball()
 	):
 		push_error("PAS-05: Passing requires a standing carrier")
 		return false
 	var target_data: Dictionary = selection.get("target", {})
 	var receiver: RugbyPlayer = target_data.get("player") as RugbyPlayer
-	if receiver == null or receiver.is_grounded or receiver.is_injured:
+	if receiver == null or not receiver.can_handle_ball():
 		push_error("PAS-02/06: PassingSystem returned an ineligible receiver")
 		return false
 	var attributes: Dictionary = passer.player_definition.attributes()
@@ -795,9 +853,10 @@ func _launch_kick(
 	kick_accuracy_error_deg = accuracy_max_deg
 	kick_accuracy_roll_deg = (
 		match_rng.randf_range(-accuracy_max_deg, accuracy_max_deg)
-		if accuracy_max_deg > 0.0
+		if accuracy_max_deg > 0.0 and not next_kick_exact
 		else 0.0
 	)
+	next_kick_exact = false
 	var actual_landing_m: Vector2 = origin_m + intended_delta_m.normalized().rotated(
 		deg_to_rad(kick_accuracy_roll_deg)
 	) * distance_m
@@ -837,6 +896,7 @@ func _launch_kick(
 		)
 	if not started:
 		return false
+	ball.mark_kicked()
 	pass_receiver = null
 	pass_team_side = ""
 	pass_defender_attempts.clear()
@@ -918,6 +978,9 @@ func _passing_candidates() -> Array[Dictionary]:
 func _advance_ball(delta: float) -> void:
 	ball.advance(delta)
 	_update_ball_position()
+	if set_piece_ball_lock:
+		_update_ball_zone()
+		return
 	_try_intercept_pass()
 	_try_catch_pass()
 	_try_catch_kick()
@@ -940,7 +1003,7 @@ func _try_intercept_pass() -> void:
 	if kick_active_in_flight or ball.state != MatchConstants.BALL_STATE_IN_FLIGHT:
 		return
 	for defender: RugbyPlayer in players:
-		if defender.team_side == pass_team_side or defender.is_grounded or defender.is_injured:
+		if defender.team_side == pass_team_side or not defender.can_handle_ball():
 			continue
 		if pass_defender_attempts.has(defender.name):
 			continue
@@ -974,6 +1037,7 @@ func _try_catch_pass() -> void:
 		or not is_instance_valid(pass_receiver)
 		or ball.state == MatchConstants.BALL_STATE_DEAD
 		or ball.height_m > MatchConstants.CATCH_Z_MAX_M
+		or not pass_receiver.can_handle_ball()
 	):
 		return
 	var catch_distance_m: float = PassingSystem.distance_m_between_px(
@@ -1024,7 +1088,7 @@ func _try_catch_pass() -> void:
 func _nearest_defender_distance_m(player: RugbyPlayer) -> float:
 	var nearest_distance_m: float = INF
 	for candidate: RugbyPlayer in players:
-		if candidate.team_side == player.team_side or candidate.is_grounded or candidate.is_injured:
+		if candidate.team_side == player.team_side or not candidate.can_handle_ball():
 			continue
 		nearest_distance_m = minf(
 			nearest_distance_m,
@@ -1043,7 +1107,7 @@ func _try_pickup_loose_ball() -> void:
 	var nearest_distance_m: float = MatchConstants.PICKUP_RADIUS_M
 	var nearest_players: Array[RugbyPlayer] = []
 	for player: RugbyPlayer in players:
-		if player.is_grounded or player.is_injured:
+		if not player.can_handle_ball():
 			continue
 		var distance_m: float = PassingSystem.distance_m_between_px(
 			ball.global_position,
@@ -1067,6 +1131,8 @@ func _try_pickup_loose_ball() -> void:
 	_assign_ball_carrier(picker)
 
 func _assign_ball_carrier(player: RugbyPlayer) -> void:
+	# CTL-01 / BRK-04: possession is owned here and flips on turnovers and interceptions.
+	team_in_possession = player.team_side
 	ball.carry_by(player)
 	ball_position = player.global_position
 	pass_receiver = null
@@ -1115,8 +1181,7 @@ func _is_standing_carrier(player: RugbyPlayer) -> bool:
 		and ball.carrier == player
 		and ball.state == MatchConstants.BALL_STATE_CARRIED
 		and player.state == MatchConstants.BALL_CARRYING_STATE
-		and not player.is_grounded
-		and not player.is_injured
+		and player.can_handle_ball()
 	)
 
 func _kick_input_holds_player() -> bool:
@@ -1157,7 +1222,7 @@ func _set_user_control_nearest_landing(landing_px: Vector2) -> void:
 	var nearest: RugbyPlayer
 	var nearest_distance_m: float = INF
 	for player: RugbyPlayer in user_team.players:
-		if player.is_injured or player.is_grounded:
+		if not player.can_handle_ball():
 			continue
 		var distance_m: float = PassingSystem.distance_m_between_px(
 			player.global_position,
@@ -1223,8 +1288,7 @@ func _advance_drop_goal_window() -> void:
 	if (
 		kick_drop_kicker == null
 		or not is_instance_valid(kick_drop_kicker)
-		or kick_drop_kicker.is_grounded
-		or kick_drop_kicker.is_injured
+		or not kick_drop_kicker.can_handle_ball()
 	):
 		interrupt_kick()
 		return
@@ -1271,10 +1335,23 @@ func _try_catch_kick() -> void:
 		or ball.height_m > MatchConstants.CATCH_Z_MAX_M
 	):
 		return
+	# KIK-40: nobody can catch the ball as it leaves the boot. While the kick is in flight the
+	# kicker cannot catch it, and no one can until it is KICK_CATCH_MIN_DISTANCE_M from the kick
+	# origin (otherwise the kicker or a team-mate re-caught it on the launch tick).
+	var in_flight: bool = ball.flight.stage == BallFlight.Stage.FLIGHT
+	if (
+		in_flight
+		and kick_last_result != null
+		and PitchModel.px_to_m(ball.global_position).distance_to(kick_last_result.origin_m)
+			< MatchConstants.KICK_CATCH_MIN_DISTANCE_M
+	):
+		return
 	var closest_by_side: Dictionary = {}
 	var distance_by_side: Dictionary = {}
 	for player: RugbyPlayer in players:
-		if player.is_grounded or player.is_injured:
+		if not player.can_handle_ball():
+			continue
+		if in_flight and kick_last_result != null and player == kick_last_result.kicker:
 			continue
 		var distance_m: float = PassingSystem.distance_m_between_px(
 			ball.global_position,
@@ -1581,7 +1658,7 @@ func configure_kick_test(
 	other_team.attack_dir = -attack_sign
 	for player: RugbyPlayer in players:
 		player.attack_dir = attack_sign if player.team_side == user_team.side else -attack_sign
-		player.is_grounded = false
+		player.set_body_state(PlayerStates.IDLE)
 		player.is_injured = false
 		player.velocity = Vector2.ZERO
 		player.set_move_command(Vector2.ZERO, 0.0)
@@ -1659,7 +1736,7 @@ func configure_kick_scenario(fixture: Dictionary) -> bool:
 	opponent_team.attack_dir = -direction
 	for player: RugbyPlayer in players:
 		player.attack_dir = direction if player.team_side == kicker_team.side else -direction
-		player.is_grounded = false
+		player.set_body_state(PlayerStates.IDLE)
 		player.is_injured = false
 		player.velocity = Vector2.ZERO
 		player.set_move_command(Vector2.ZERO, 0.0)
@@ -1856,6 +1933,7 @@ func _place_scenario_player(
 	)
 	player.velocity = AxisHelpers.m_to_px_dir(velocity_mps.normalized(), velocity_mps.length())
 	player.attack_dir = attack_direction
+	player.set_body_state(PlayerStates.IDLE)
 	player.is_grounded = bool(data.get("grounded", false))
 	player.is_injured = bool(data.get("injured", false))
 

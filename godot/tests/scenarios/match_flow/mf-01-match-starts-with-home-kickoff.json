@@ -1,0 +1,24 @@
+{
+  "id": "mf-01-match-starts-with-home-kickoff",
+  "requirement": "KO-01/KO-02/KO-03/FRM-01/FRM-02",
+  "description": "BOOT -> setup -> CPU kickoff by home from the centre; the receivers gather in open play",
+  "seed": 100,
+  "start": "kickoff",
+  "userSide": "none",
+  "autopilot": true,
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "statesInclude": [
+      "BOOT",
+      "PRE_KICKOFF_SETUP",
+      "KICKOFF_IN_FLIGHT",
+      "OPEN_PLAY"
+    ],
+    "lastEventContains": "kickoff by home",
+    "period": 1
+  }
+}

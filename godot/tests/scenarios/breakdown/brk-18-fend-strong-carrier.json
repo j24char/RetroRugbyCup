@@ -1,0 +1,46 @@
+{
+  "id": "brk-18-fend-strong-carrier",
+  "requirement": "TKL-03",
+  "description": "Fend: strong carrier vs weak tackler in front wins the strength contest",
+  "seed": 171,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false,
+    "attributes": {
+      "strength": 95
+    }
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ],
+    "attributes": {
+      "strength": 30,
+      "tackling": 30
+    }
+  },
+  "scriptedInputs": [
+    {
+      "atS": 0.05,
+      "joystick": [
+        1,
+        0
+      ],
+      "button": "d"
+    }
+  ],
+  "expected": {
+    "outcome": "evaded"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "mf-04-try-right-and-conversion",
+  "requirement": "SCR-01/SCR-02/SCR-04",
+  "description": "Home carrier runs over the right try line: dive, 5 points, CPU conversion, away kicks off",
+  "seed": 103,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      96,
+      30
+    ],
+    "runDir": [
+      1,
+      0
+    ]
+  },
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "statesInclude": [
+      "OPEN_PLAY",
+      "TRY_SCORED",
+      "CONVERSION",
+      "PRE_KICKOFF_SETUP"
+    ],
+    "homeTries": 1,
+    "lastEventContains": "kickoff by away"
+  }
+}

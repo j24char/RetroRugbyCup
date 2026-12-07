@@ -1,0 +1,34 @@
+{
+  "id": "mf-05-try-left-attack",
+  "requirement": "SCR-01",
+  "description": "Home attacking left (second-half ends) scores over the left try line",
+  "seed": 104,
+  "start": "open_play",
+  "userSide": "none",
+  "homeAttackDir": -1,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 13,
+    "positionM": [
+      4,
+      40
+    ],
+    "runDir": [
+      -1,
+      0
+    ]
+  },
+  "stopWhen": {
+    "state": "CONVERSION",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "TRY_SCORED",
+      "CONVERSION"
+    ],
+    "homeTries": 1,
+    "homePoints": 5
+  }
+}

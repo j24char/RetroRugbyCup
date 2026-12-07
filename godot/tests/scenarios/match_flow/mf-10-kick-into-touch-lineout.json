@@ -1,0 +1,39 @@
+{
+  "id": "mf-10-kick-into-touch-lineout",
+  "requirement": "TCH-01/TCH-02",
+  "description": "Home kicks the ball into touch: away throws in where it crossed",
+  "seed": 109,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        60,
+        75
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP"
+    ],
+    "lastEventContains": "lineout away"
+  }
+}

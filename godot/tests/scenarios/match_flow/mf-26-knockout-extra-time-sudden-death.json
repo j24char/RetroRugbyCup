@@ -1,0 +1,41 @@
+{
+  "id": "mf-26-knockout-extra-time-sudden-death",
+  "requirement": "MAT-04/KO-02",
+  "description": "Knockout level at full time: extra time, home kicks off ET1, the first score wins",
+  "seed": 125,
+  "start": "open_play",
+  "userSide": "none",
+  "matchType": "knockout",
+  "period": 2,
+  "score": {
+    "home": 14,
+    "away": 14
+  },
+  "clockRemainingS": 0.5,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 1.0,
+      "do": "cheat_end_period"
+    }
+  ],
+  "autopilot": true,
+  "maxS": 150,
+  "expected": {
+    "state": "FULL_TIME",
+    "subState": "final",
+    "decidedBy": "extra_time",
+    "statesInclude": [
+      "FULL_TIME",
+      "PRE_KICKOFF_SETUP",
+      "KICKOFF_IN_FLIGHT"
+    ]
+  }
+}

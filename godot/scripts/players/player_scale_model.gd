@@ -15,11 +15,14 @@ static func active_display_scale() -> float:
 static func display_scale(body_height_px: float) -> float:
 	return body_height_px / MatchConstants.SPRITE_ART_BODY_PX
 
-static func hitbox_radius_px(body_height_px: float) -> float:
-	return body_height_px * MatchConstants.PLAYER_HITBOX_BODY_HEIGHT_RATIO
-
-static func separation_radius_px(body_height_px: float) -> float:
-	return body_height_px * MatchConstants.PLAYER_SEPARATION_BODY_HEIGHT_RATIO
+# Hit/collision box relative to the feet anchor: from the shoulders to the knees of the sprite.
+static func hitbox_rect_px(body_height_px: float) -> Rect2:
+	var scale: float = display_scale(body_height_px)
+	var feet_row: float = MatchConstants.PLAYER_SPRITE_FEET_ANCHOR_Y_ART_PX
+	var top: float = -(feet_row - MatchConstants.PLAYER_HITBOX_TOP_ART_ROW) * scale
+	var bottom: float = -(feet_row - MatchConstants.PLAYER_HITBOX_BOTTOM_ART_ROW) * scale
+	var half_width: float = MatchConstants.PLAYER_HITBOX_HALF_WIDTH_ART_PX * scale
+	return Rect2(Vector2(-half_width, top), Vector2(half_width * 2.0, bottom - top))
 
 static func shadow_size_px(body_height_px: float) -> Vector2:
 	return Vector2(

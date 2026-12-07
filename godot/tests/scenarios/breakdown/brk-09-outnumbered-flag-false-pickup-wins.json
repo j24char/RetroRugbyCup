@@ -1,0 +1,71 @@
+{
+  "id": "brk-09-outnumbered-flag-false-pickup-wins",
+  "requirement": "BRK-05",
+  "description": "Flag false: a PICK UP 60 ticks into an outnumbered breakdown wins",
+  "seed": 91,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "blockRecoveryWhenOutnumbered": false,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        48.6,
+        35
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 13,
+      "positionM": [
+        46,
+        40
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 8,
+      "atS": 0.0,
+      "mode": "instant"
+    }
+  ],
+  "scriptedInputs": [
+    {
+      "atS": 1.15,
+      "button": "context"
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 9,
+    "breakdownTicks": 60,
+    "controlled": 9
+  }
+}

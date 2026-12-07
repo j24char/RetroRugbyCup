@@ -14,6 +14,46 @@ const HAIR_COLORS: Array[Color] = [
 	Color(0.47, 0.48, 0.49), Color(0.62, 0.19, 0.13)
 ]
 
+# M4 (ART-06): appended after the kick columns. name, frames, fps, loop.
+const M4_ANIMATIONS: Array[Dictionary] = [
+	{"name": "tackle", "frames": 3, "fps": 12.0, "loop": false},
+	{"name": "fall_tackled", "frames": 4, "fps": 12.0, "loop": false},
+	{"name": "fall_tackler", "frames": 4, "fps": 12.0, "loop": false},
+	{"name": "grounded_ruck", "frames": 2, "fps": 4.0, "loop": true},
+	{"name": "get_up", "frames": 3, "fps": 4.0, "loop": false},
+	{"name": "ruck_bind", "frames": 2, "fps": 3.0, "loop": true},
+	{"name": "fend", "frames": 2, "fps": 8.0, "loop": false},
+	{"name": "sidestep", "frames": 3, "fps": 12.0, "loop": false},
+	# M5 (SCR-01): try dive / grounding, ball held to the ground on the last frame.
+	{"name": "dive", "frames": 3, "fps": 9.0, "loop": false}
+]
+const M4_FIRST_COLUMN: int = 25
+
+static func m4_animation_column(animation_name: String) -> int:
+	var column: int = M4_FIRST_COLUMN
+	for animation: Dictionary in M4_ANIMATIONS:
+		if str(animation["name"]) == animation_name:
+			return column
+		column += int(animation["frames"])
+	return -1
+
+# Body-state animations override locomotion (TKL-04, BRK-02, REC-03).
+static func state_animation(state: String) -> String:
+	match state:
+		PlayerStates.TACKLING, PlayerStates.STUMBLING:
+			return "tackle"
+		PlayerStates.GROUNDED_TACKLED:
+			return "fall_tackled"
+		PlayerStates.GROUNDED_TACKLER:
+			return "fall_tackler"
+		PlayerStates.GROUNDED_ROLLED:
+			return "grounded_ruck"
+		PlayerStates.RUCK_BOUND:
+			return "ruck_bind"
+		PlayerStates.GETTING_UP:
+			return "get_up"
+	return ""
+
 static func load_texture() -> Texture2D:
 	var image: Image = Image.new()
 	var result: Error = image.load(ProjectSettings.globalize_path(ATLAS_PATH))
@@ -96,6 +136,17 @@ static func build_frames(texture: Texture2D) -> SpriteFrames:
 			MatchConstants.PLAYER_KICK_ANIMATION_FPS,
 			false
 		)
+		for animation: Dictionary in M4_ANIMATIONS:
+			_add_animation(
+				frames,
+				texture,
+				str(animation["name"]) + "_" + suffix,
+				direction_index,
+				m4_animation_column(str(animation["name"])),
+				int(animation["frames"]),
+				float(animation["fps"]),
+				bool(animation["loop"])
+			)
 	return frames
 
 static func create_material(

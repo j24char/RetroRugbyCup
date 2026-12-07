@@ -1,0 +1,50 @@
+{
+  "id": "brk-left-02-nine-tackled-ten-recovers",
+  "requirement": "REC-02",
+  "description": "The tackled player is the 9, so the 10 recovers",
+  "seed": 22,
+  "attackDir": -1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 9,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      49,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 10,
+      "positionM": [
+        57,
+        36
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 12,
+      "positionM": [
+        53,
+        30
+      ]
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 10,
+    "recovererPosition": 10,
+    "pickerTeam": "home"
+  }
+}

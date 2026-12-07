@@ -55,14 +55,16 @@ void fragment() {
 		if (style == 1 || style == hair_style) {
 			COLOR = ramp_color((palette_index - 3) % 3, hair_shadow, hair_base, hair_highlight);
 		} else {
-			COLOR = vec4(0.0);
+			// Unselected hairstyle pixels sit inside the face: show skin, never a hole.
+			COLOR = skin_base;
 		}
 	} else if (palette_index >= 12 && palette_index <= 17) {
 		int style = (palette_index - 12) / 3 + 1;
 		if (style == facial_hair) {
 			COLOR = ramp_color((palette_index - 12) % 3, facial_hair_shadow, facial_hair_base, facial_hair_highlight);
 		} else {
-			COLOR = vec4(0.0);
+			// Unselected facial-hair pixels sit inside the face: show skin, never a hole.
+			COLOR = skin_base;
 		}
 	} else if (palette_index >= 18 && palette_index <= 20) {
 		COLOR = ramp_color(palette_index - 18, skin_shadow, skin_base, skin_highlight);

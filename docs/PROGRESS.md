@@ -1,5 +1,171 @@
 # Milestone Progress
 
+## M5 — Match Flow (locally complete with the full-match exit criterion bypassed; awaiting human review)
+
+No `PROMPT_M5.md` existed, so the scope was derived from PRD §15 and §7 in `docs/m5-plan.md`.
+
+**Bypassed by human instruction (2026-12-07):** the exit criterion "full match playable; 100-match seeded headless soak with no soft-locks". The CPU team does not play open play until M7 AI. Replacement verification:
+- 28 match-flow fixtures;
+- a full transition-table test;
+- a **100-match restart soak**. Each match is driven by the temporary `DevMatchAutopilot`, which injects tries, touch, kicks, tackles and drop goals. Every set piece runs through the real flow.
+
+- [x] **State machine (PRD 7.3):**
+  - 17 states: `BOOT`, `PRE_KICKOFF_SETUP`, `KICKOFF_IN_FLIGHT`, `OPEN_PLAY`, `TACKLE_RESOLUTION`, `BREAKDOWN`, `BALL_IN_TOUCH`, `LINEOUT_SETUP`, `LINEOUT_IN_FLIGHT`, `TRY_SCORED`, `CONVERSION`, `DROP_GOAL_SCORED`, `DROP_OUT_SETUP`, `SCRUM_SETUP` (M5 stub), `HALF_TIME`, `FULL_TIME`, `SHOOTOUT`.
+  - The table drives everything. All 289 from/to pairs are tested: each is either accepted and signalled, or rejected with no state change.
+- [x] **Clock (MAT-01..03):**
+  - Fixed-tick `MatchClock`. Each period's clock starts when its kickoff is struck and runs through whistles and restart setups.
+  - It pauses for kicks at goal (conversion aiming and flight, shootout) and at half and full time.
+  - At 0 the period ends at the next dead-ball moment: touch, a score after its conversion, a dead ball in-goal, a scrum award, or a recovered ruck. Overrun is capped at `OVERRUN_MAX_S` = 10 s (600 ticks, tested at 599/600).
+- [x] **Scoring (SCR-01..05):**
+  - **Try:** the standing carrier crosses the opposing try line (touching it counts) and plays the 3-frame `dive` animation for 0.35 s, grounding up to 1.2 m further on. That is 5 points, `TRY!`, then the conversion.
+  - **Conversion:**
+    - It is taken on the perpendicular through the grounding point, 12 m out, with the joystick adjusting the distance (2–40 m).
+    - The user **must** kick it with the meter; there is no skip, and the clock stays frozen while they line it up.
+    - The CPU uses `KickModel.cpu_goal_probability` (kicking, distance, angle, difficulty), and the kick is flown through or wide accordingly.
+  - **Drop goal:** a bounced drop goal through the posts scores 3; an un-bounced strike never scores.
+  - The conceding team kicks off after every score.
+- [x] **Kickoffs and drop-outs (KO-01..06, FRM-01/02/06/07):**
+  - Data formations `kickoff_kicking.json` and `kickoff_receiving.json`; the setup jog is capped at 3 s, then players snap into place.
+  - The primary kicker kicks: the user with the meter, the CPU 15–30 m deep. Home kicks off the match, away the second half, and the conceding team after a score.
+  - Kickoff outcomes:
+    - less than 10 m: scrum stub at the centre;
+    - into touch on the full: lineout at halfway;
+    - dead: 22 m drop-out by the receivers.
+  - A drop-out is taken from the centre of the 22 when the ball goes dead in a team's in-goal from the opponents.
+- [x] **Touch and lineouts (TCH-01..07, FRM-03):**
+  - Touch happens when the carrier is on or over the touchline or the ball crosses it. The throw goes to the team that did not last touch the ball, at x clamped to [5, 95].
+  - `lineout_throwing.json` and `lineout_defending.json` place two lines 1 m apart, 5–15 m from touch.
+  - The user's PASS hold picks the front, middle or back jumper by line depth. The CPU picks 50/30/20.
+  - The contest is 90/80/70% ± 0.004 per strength point (clamped 0.40–0.97). The winning team's 9 receives the ball, and `lineout_resolved(throwing_team, won)` is emitted for M8.
+- [x] **Half-time, full time, extra time and shootout (MAT-04, DEV-07):**
+  - Ends switch at half-time.
+  - At full time the engine emits `match.full_time` with a schema-shaped `MatchResult` (stats objects stay empty until M7/M8), writes `user://last_result.json`, and prints a summary.
+  - **Knockout draws** go to 2 × 60 s sudden-death extra time (kicked off by the team that did not kick off the second half), then a 3-each conversion shootout from the 22 with sudden death.
+  - The bridge events `match.score`, `match.half_time` and `match.full_time` all pass through `BridgeAPI`.
+- [x] **HUD (11.5):** a top scoreboard with team names, score, clock, period and the shootout tally, plus banners (`KICK OFF`, `TRY!`, `CONVERSION!`, `DROP GOAL!`, `TOUCH`, `LINEOUT`, `SCRUM`, `22 DROP-OUT`, `HALF TIME`, `EXTRA TIME`, `KICK SHOOTOUT`, `FULL TIME`).
+- [x] **Dev tools:**
+  - DevMain **Play match** now runs the full flow; **Players Test** stays free-roam.
+  - **Match Flow Scenarios** has 28 fixtures under `godot/tests/scenarios/match_flow/`; they run visually and headlessly.
+  - Cheats: F5 jumps the clock to the last 10 s, F6 ends the period, F7 moves the carrier to the try line, F8 moves the carrier to touch.
+  - Tools: `run_match_flow_scenarios.gd`, `run_match_flow_soak.gd`, and `capture_m5_screenshots.gd`.
+- [x] **M4 follow-up (soft lock):** if PICK UP has been available to the user for `BRK_USER_AUTO_PICKUP_S` = 6 s without being pressed, the 9 picks up automatically (tested at exactly 360 ticks). `BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED` is unchanged (`false`) pending the human's decision.
+- [x] **Tests:**
+  - **143 GUT tests pass**: all 28 match-flow fixtures, models, clock, scoring, shootout, lineouts, formations, the conversion clock freeze, the setup cap, bridge events and the `MatchResult` shape, the soft-lock guard, and a 4-match soak subset. All M1–M4 tests still pass.
+  - **100-match restart soak:** `run_match_flow_soak.gd -- --matches=100 --seed=1` → 100/100 finished, 0 failures (no state over 30 s, no unfinished match), 257.3 simulated minutes; decidedBy regulation 95, extra_time 5. States seen: every state except SCRUM_SETUP (stub only reached by short kickoffs) and SHOOTOUT (this seed's extra-time games all produced a score; SHOOTOUT is covered by mf-27 and the GUT shootout tests, and an earlier 100-match run on the pre-final build reached it 3 times).
+- Requirement coverage: PRD 7.3 (M5 slice); `MAT-01`–`MAT-04`; `SCR-01`–`SCR-05` (penalty goals arrive with M6 menus); `KO-01`–`KO-06`; `FRM-01`, `FRM-02`, `FRM-03`, `FRM-06`, `FRM-07`; `TCH-01`–`TCH-07`; `DEV-04` (cheats); `DEV-05`; `DEV-07`; the bridge events.
+- **Not run:** the native-build integration checkpoint at the end of M5 (`DEV-12`). It needs your machine (iOS needs macOS), and cloud EAS builds need your approval.
+
+### Playtest fixes after M5 (2026-12-07)
+- **Player heads had holes.** The shader showed unselected hairstyle and facial-hair pixels as transparent, and those layers overlapped the face and outline.
+  - The head is now a solid rounded rectangle.
+  - Optional layers sit inside the face and don't overlap each other.
+  - The shader shows hidden layers as skin.
+  - The atlas was regenerated.
+- **Ball spin.**
+  - The ball now spins only while it is travelling after a kick (`Ball.mark_kicked()`, called on every kick launch), and the spin ends when the ball comes to rest.
+  - Passes, lineout throws, spills, drop-goal bounces and a still ball never spin.
+- **Tests:** `test_ball_spin_and_head_sprites.gd` (6 tests).
+
+### M5 constants
+
+`OVERRUN_MAX_S 10`, `EXTRA_TIME_PERIOD_S 60`, `HALF_TIME_BREAK_S 3`, `SETUP_MAX_S 3`, `TRY_DIVE_S 0.35`, `TRY_DIVE_DISTANCE_M 1.2`, `SCORE_CELEBRATION_S 1.5`, `BALL_IN_TOUCH_PAUSE_S 1`, `SCRUM_STUB_PAUSE_S 1.5`, `CPU_SET_PIECE_DELAY_S 0.8`, CPU kickoff depth 15–30 m (±15 m lateral), CPU drop-out depth 25–40 m, lineout jumpers #4/#5/#6 at 6/9/12 m, lineout chances 0.90/0.80/0.70, `SHOOTOUT_KICKS_EACH 3` from 22 m.
+
+CPU goal probability: `clamp(0.55 + 0.004·(kicking − 50) − 0.008·max(d − 15, 0) − 0.004·|angle°| + {easy −0.08, hard +0.08}, 0.10, 0.95)`.
+
+### M5 decisions and assumptions to confirm
+
+1. **Scrums are an M5 stub.** A short kickoff, a drop-out kicked dead, or a ball made dead in a team's own in-goal shows `SCRUM` and gives the ball to the awarded team's 9 at the mark. M6 replaces this with SCM rules.
+2. **Extra time is first-score-wins.** A try in extra time ends the match at once, with no conversion.
+3. **Shootout:** home kicks first, kicks alternate, and the PENALTY_GOAL goal check is used from the 22, centred.
+4. **The clock starts at each period's kickoff strike** and runs through all later restarts. MAT-02 "from kickoff" was read as "from the kick".
+5. **Touch rules:** a kick crossing the touchline in the air counts as touch where it crossed. There is no 50:22 and no "kicked out on the full from outside the 22 → lineout back at the kick". Those PRD-absent laws are not added.
+6. **CPU conversions** roll `cpu_goal_probability`, then fly the ball through or wide. The user's conversions use the full meter and accuracy model.
+7. **The sample standalone config uses `halfLengthSeconds: 60`.** The bridge schema enum only allows 120/180/300; this is a pre-existing mismatch. Should 60 be added to the schema for standalone testing?
+
+
+## M4 — Tackle, Breakdown, and Ball Recovery (locally complete; awaiting human review before M5)
+
+- [x] **Task 1 (`TKL-04`, `BRK-02`, `ATT-02`):** `PlayerStates` adds `tackling`, `stumbling`, `grounded_tackled`, `grounded_tackler`, `grounded_rolled`, `ruck_bound`, and `getting_up` beside `idle`/`running`/`carrying`. The M3a `is_grounded` flag is now derived from the state (its setter is kept for older fixtures). Grounded/bound/getting-up players cannot move, tackle, pass, kick, catch, intercept, or pick up, and are excluded from passing candidates. Timed states count fixed ticks. Tackling, being tackled, joining, and staying bound in a ruck cost stamina.
+- [x] **Task 2 (`TKL-01`–`TKL-06`):** `TackleModel` (pure) and `TackleSystem` (one attempt at a time, resolved on the contact tick). C is TACKLE for the user, with a 0.3 s press buffer. The controlled user defender also auto-tackles inside 0.6 m. D is EVADE, which is either a sidestep or a fend. A successful tackle grounds both players, places the ball (`ON_GROUND_AT_BREAKDOWN`), and records `BP`. `collision`, `fumble_check_requested`, `tackle_made`, `tackle_missed`, and `evade_succeeded` are emitted. They are data only: no injuries, fumbles, or knock-ons.
+- [x] **Task 3 (`TKL-10`, `TKL-11`):** C becomes ROLL AWAY for a user tackler while `assistedRollAway` is off. The setting is on by default, which rolls the user's tackler automatically. AI tacklers roll automatically and fail 2% / 6% / 12% of the time (hard / normal / easy). The tackler rolls along y and stays grounded. `is_in_ruck_channel()` is exposed, and the channel is drawn in the dev overlay. At 1.5 s a record `{tackler_id, team, in_channel, rolled, failed_roll, tick}` is emitted for M6. There is no penalty.
+- [x] **Task 4 (`BRK-01`–`BRK-08`):** `BreakdownModel` (pure tick counters) and `BreakdownSystem` (zone, joining through an `OffsideGate` that always allows in M4, bound counts, turnover hold timer, `BRK_MIN_S`, the `BRK-07` timeout contest, and resolution). They emit `ruck_resolved(attacking_team, retained)` and `turnover_won(team)`. The ellipse, channel, and BP marker are drawn on the ground layer. A subtle pixel-art turnover bar sits above the ruck in all builds. N_att/N_def and the timers appear when F1 is on.
+- [x] **Task 5 (`REC-01`–`REC-04`):** `RecoverySystem.pick()` chooses the 9, then the 10, then the nearest standing unbound teammate (ties use the seeded RNG). The recoverer is re-picked if it becomes unavailable mid-run. The recoverer is driven to the ball with an arrive behaviour. For the user, PICK UP needs `PICKUP_RADIUS_M` and `BRK_MIN_S`, and it switches control to the recoverer. A CPU recoverer picks up 0.5–2.0 s after arriving. On resolution the bound players release, the tackled player and tackler get up (`GET_UP_S`), and play returns to `OPEN_PLAY`. A turnover cancels recovery.
+- [x] **Task 6:** `MatchStateMachine` (`OPEN_PLAY` ⇄ `TACKLE_RESOLUTION` → `BREAKDOWN` → `OPEN_PLAY`) emits `state_changed` and `transition_rejected`. See ADR 0003. `MatchController` owns `team_in_possession` and `attack_dir_by_team`. Possession flips on turnovers and interceptions in `_assign_ball_carrier`.
+- [x] **Task 7 (`CTL-01`, `INP-02/03`, `ART-06`):** Defending control auto-switches to the defender nearest the carrier (or the ball during a breakdown). It switches only for a gain of more than 2 m after 0.5 s in control, or at once if the current defender goes down. D is SWITCH and cycles by distance; repeated presses within 1 s step down the list, and a manual switch holds for 1.5 s. Slot C shows ROLL AWAY > PICK UP > RUCK > TACKLE > DROP. Eight new animations (23 frames) are generated for 5 authored directions plus mirrors. The atlas is now 48 columns (1920 × 320). The Sprite Viewer has an M4 gallery.
+- [x] **Task 8 (`DEV-04/05`):** DevMain has **Breakdown Test** and **Breakdown Scenarios**. The setup panel offers user role, carrier case (12 / 9 / 9 with the 10 injured), attack direction, difficulty, joiner counts and delays, run or instant arrival, seed, the outnumbered flag, and `assistedRollAway`. R restarts the test. The temporary `DevDefenderBehavior` and `DevBreakdownJoiner` are clearly marked for replacement in M7. There are **34 fixtures** in `godot/tests/scenarios/breakdown/`; they run from the menu and headlessly.
+- [x] **Task 9:** 42 new GUT tests (125 total). They cover the model, the 89/90-tick boundary, the reset at 84 ticks, the flag, BRK_MIN, the timeout, the zone ellipse, the channel in both directions, recovery priority in both directions, the PICK UP flow, CPU delay, turnovers and control for both user roles, stumbling, joining, signals, roll-away (manual, assisted, and AI statistics), user auto-tackle, determinism, all fixtures, the sprites, and the **200-sequence soak**. The soak result was 132 retained, 61 turnovers, and 7 sequences ending in a dead ball, with no state held over 15 s. All M1–M3b tests still pass.
+- [x] **Task 10:** This section, `docs/m4-visual-checklist.md` (12 screenshots), `docs/sprite-spec.md`, ADR 0003, and the AGENTS.md commands.
+- Requirement coverage: `TKL-01`–`TKL-06`, `TKL-10`, `TKL-11` (no penalty), `BRK-01`–`BRK-08` (`BRK-02` offside is a stub `OffsideGate`), `REC-01`–`REC-04`, `CTL-01`, `INP-02/03` (contextual C/D), `ATT-02` (tackle/ruck stamina costs), `ART-06`, `DEV-04/05/12/14`, and the PRD 7.3 M4 slice. `INF-03`/`INF-05` are data hooks only.
+- Final local regression on Godot 4.7 / GUT 9.7.1: **125 tests pass** (about 95 s headless, most of it the soak). The pre-existing float/int fixture warning remains. No native or EAS build was run, and hosted CI was not triggered (changes are uncommitted in the working tree).
+
+### Playtest fixes (2026-12-07)
+
+- **Kick preview arc drawn upside down (M3b bug):** `KickTrajectoryOverlay._arc_point` added the height in screen-down y, so the dashed arc dipped below the ground trace. It is now subtracted. The M3b screenshots were re-captured.
+- **Ball never left the kicker (M3b bug):** on the contact tick the ball was still at the kicker's feet and below `CATCH_Z_MAX_M`. `_try_catch_kick` therefore let the kicker (or a nearby teammate) "catch" it at once, so the meter locked but the carrier kept the ball. Now the kicker cannot catch his own kick while it is in flight. Nobody can catch it until it is `KICK_CATCH_MIN_DISTANCE_M = 3` m from the kick origin.
+- **Collision box larger than the player:** the old circular hitbox (radius 0.2× body height, drawn at the feet) and the invisible 1.5× body-height separation radius (about 4 m along x) are replaced by one shoulders-to-knees box. It spans art rows 15–32, is 16 art px wide (torso), and scales with the size preset; at 2.0× it is 32 × 34 px. The Area2D `RectangleShape2D`, the debug draw (now over the sprite), and teammate separation all use this box. Players push apart only while their boxes overlap. Tackle, pickup and catch ranges remain meter-based rule distances (PRD), not this box.
+- Tests: `test_kick_and_hitbox_fixes.gd` adds 3 tests: the arc is above the ground, a live kick leaves the kicker for open play/kickoff/penalty, and the hitbox extent and separation. The two M2 hitbox assertions now check the box. GUT: 128/128 pass, including all breakdown fixtures and the soak.
+
+### M4 tackle formula (`TKL-02`)
+
+`eff(x)` is the ATT-02 stamina-adjusted attribute (×1.0 above 60 stamina, falling linearly to ×0.7 at 0). Tackling itself is not stamina-scaled, per ATT-02.
+
+```
+attack = 0.60·tackling + 0.40·eff(tackler.strength)
+resist = 0.40·eff(carrier.strength) + 0.35·eff(carrier.agility) + 0.25·eff(carrier.speed)
+p      = 0.70 + 0.60·(attack − resist)/100 + angle + 0.12·(tacklers − 1)
+angle  = +0.10 front-on (cos ≥ 0.5 vs carrier heading), 0 side, −0.15 rear (cos ≤ −0.5)
+p      = clamp(p, 0.15, 0.95); success when MatchRng.randf() ≤ p, rolled on the contact tick
+```
+
+Equal 60-rated players give p = 0.70 from the side, 0.80 front-on, and 0.55 from behind. Tacklers are standing defenders within `TACKLE_RADIUS_M` of the carrier at contact.
+
+### M4 constants (all in `constants.gd`)
+
+- Tackle: `TACKLE_RADIUS_M 1.2`, user auto-tackle `0.6`, C range `2.5` with a `0.3 s` buffer, `TACKLE_DURATION_S 0.35`, contact `0.15 s` (9 ticks), reach at contact `1.8 m`, lunge `5 m/s`, `TACKLER_STUMBLE_S 0.8`, `GET_UP_S 0.8`. `BALL_PLACEMENT_OFFSET_M 0.6` toward the attackers' own line. The tackler lands 0.9 m behind and 0.4 m to the side of BP, which is inside the channel.
+- Evade: the sidestep window is `0.10–0.30 s` before contact, linear in stamina-adjusted agility (6–18 ticks). The flick must be within ±60° of perpendicular to the defender at press time. A successful sidestep adds a 3 m/s lateral burst. Fend: defender in front within `1.8 m`, press within `0.30 s` of contact, `p = clamp(0.5 + 1.2·(eff(str_c) − mean(eff(str_t), tackling_t))/100, 0.10, 0.90)`.
+- Stamina: tackle −4, tackled −5, join −2, bound −3/s.
+- Breakdown: `BREAKDOWN_RADIUS_M 3`, `BRK_MIN_S 0.6` (36 ticks), `TURNOVER_HOLD_S 1.5` (90 ticks), `BRK_TIMEOUT_S 6` (360 ticks), `BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED false`. Joiners snap to 1.2 m from BP when binding.
+- Roll-away: `ROLL_AWAY_S 1.5`, `RUCK_CHANNEL_W_M 2`, channel length 5 m behind the ball, 1.6 m/s, 0.3 m clearance, assisted start after 0.2 s.
+- Recovery: CPU delay `0.5–2.0 s` (30–120 ticks), arrival slack 0.6 m, arrive slowdown inside 3 m.
+- Control: hysteresis 2 m, minimum hold 0.5 s, manual hold 1.5 s, cycle reset 1.0 s.
+
+### Control-after-tackle assumption and feel notes
+
+- **Attacking:** when the user's carrier is tackled, control goes to the nearest standing, unbound teammate that is not the recoverer, so the 9 runs in under AI. In practice the user gets a support runner they can steer into the zone and RUCK with. PICK UP then hands control to the 9 cleanly. It feels purposeful but a little indirect: control lands on a "spare" player for about a second and then jumps to the 9. An option to keep the camera on the ball may feel smoother.
+- **Defending:** auto-switch plus hysteresis no longer flickers between two equidistant defenders. When the tackler goes down, control switches at once to the next defender, which feels right. SWITCH cycling by distance works.
+- Tackles resolve fast (0.15 s to contact), and the grounded poses read clearly. The procedurally rotated sprites are serviceable stand-ins; the artist brief in `sprite-spec.md` covers replacement.
+- **Behaviour change:** player separation now applies only between teammates and ignores grounded and bound players. With separation between opponents, a chasing defender could never close inside the tackle radius. Bound players also no longer push the 9 away from the ball.
+- **What I would tune next:**
+  - Head-on tackles at 60/60 (p 0.80) feel slightly generous; try a 0.65 base.
+  - The sidestep window feels tight for low-agility players (6 ticks); try 0.12–0.32 s.
+  - The CPU pickup upper bound of 2.0 s makes CPU rucks slow; try 0.5–1.4 s.
+  - Revisit tackle reach once real AI exists.
+
+### Breakdown design notes (`BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED`)
+
+I measured 60 seeded breakdowns per setting. Each had a scripted tackle, the 9 about 6 m away, defenders running in from 14 m, and one more defender than attackers.
+
+| Flag | CPU attack retains | User attack retains (PICK UP within 0.5 s) | Mean breakdown length |
+|---|---:|---:|---:|
+| `false` (default) | 60/60 | 60/60 | 2.2 s / 1.2 s |
+| `true` | 36/60 | 59/60 | 2.5 s / 1.2 s |
+
+- **`false`:** the first event wins, and the 9 nearly always gets there before 1.5 s of continuous outnumbering. Turnovers only happen when the 9 is late, far away, or unavailable. It is forgiving and quick, but the turnover rule rarely matters.
+- **`true`:** a pickup is blocked whenever N_def > N_att. Committing defenders really contests CPU rucks (about 40% turnovers). An attentive user still wins by picking up before defenders bind, or by matching numbers with RUCK. This gives the RUCK button a purpose.
+- **Recommendation:** `true` for gameplay depth, possibly together with a shorter CPU pickup delay so CPU rucks are not overly fragile. I have not changed the default; it is your decision.
+
+### M4 PRD ambiguities and open questions
+
+1. **PRD 7.3 `TACKLE_RESOLUTION ↔ BREAKDOWN`:** I implemented only `BREAKDOWN → OPEN_PLAY`. A breakdown always ends with possession resolved, and a second tackle can only follow open play. Confirm.
+2. **`BRK-07` vs bound players:** the timeout only applies with no participants. If the user's 9 waits at the ball with bound players present and the user never presses PICK UP (and nobody outnumbers), the breakdown never ends. A soft lock is possible with an idle user. Options: an auto-pickup after N seconds for the user team, or applying `BRK_TIMEOUT_S` regardless of participants.
+3. **`BRK-04` "nearest defending participant":** I used the nearest **bound** defender to the ball. If none are bound (impossible for a turnover), there would be no picker.
+4. **`TKL-10` channel length** is not specified. I used 5 m behind the ball plus 0.6 m in front, so the placement offset is covered.
+5. **`TKL-01` timing:** TACKLE outside 1.2 m is buffered for 0.3 s instead of lunging at air. Confirm, or ask for a "lunge and miss" behaviour.
+6. **A dead ball during a lunge or breakdown** is a whistle event owned by M5; M4 leaves it unresolved.
+7. **REC-02 generalization:** the 10 recovers whenever the 9 is unavailable for any reason (grounded, injured, or the tackler), not only when the 9 was the tackled player. This is my reading of REC-02.
+8. The end of **M5** is the next native-build integration checkpoint (`DEV-12`). **Do not start M5 until the human confirms M4.**
+
+
 ## M3b — Kicking (locally complete; awaiting human review before M4)
 
 - [x] `KickModel`, typed kick context/type/result, seeded accuracy, distance and charge formulas, goal geometry, conversion spots, penalty range checks, kickoff minimum, and result signals are implemented and covered by unit tests.

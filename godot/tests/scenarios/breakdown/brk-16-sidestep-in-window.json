@@ -1,0 +1,42 @@
+{
+  "id": "brk-16-sidestep-in-window",
+  "requirement": "TKL-03",
+  "description": "Perpendicular flick 6 ticks before contact (agile carrier): sidestep succeeds",
+  "seed": 151,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false,
+    "attributes": {
+      "agility": 85
+    }
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "scriptedInputs": [
+    {
+      "atS": 0.05,
+      "joystick": [
+        0,
+        1
+      ],
+      "button": "d"
+    }
+  ],
+  "expected": {
+    "outcome": "evaded"
+  }
+}

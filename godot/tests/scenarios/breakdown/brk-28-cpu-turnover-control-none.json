@@ -1,0 +1,68 @@
+{
+  "id": "brk-28-cpu-turnover-control-none",
+  "requirement": "BRK-04/BRK-08",
+  "description": "Three defenders vs one attacker: turnover; nearest defending bound participant picks up",
+  "seed": 271,
+  "attackDir": -1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      49,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        95,
+        35
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 8,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 3,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "attack",
+      "positionNumber": 4,
+      "atS": 0.0,
+      "mode": "instant"
+    }
+  ],
+  "expected": {
+    "outcome": "turnover",
+    "pickerTeam": "away",
+    "breakdownTicks": 90,
+    "resolvedTick": 98
+  }
+}

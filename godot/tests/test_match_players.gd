@@ -52,7 +52,8 @@ func test_art_06_number_keys_resize_player_visuals_and_size_picker_readout() -> 
 		player._sync_scale()
 		assert_almost_eq(PlayerScaleModel.active_body_height_px, height, 0.001)
 		assert_almost_eq(player._sprite.scale.x, PlayerScaleModel.display_scale(height), 0.001)
-		assert_almost_eq(player._hitbox_shape.radius, PlayerScaleModel.hitbox_radius_px(height), 0.001)
+		assert_eq(player._hitbox_shape.size, PlayerScaleModel.hitbox_rect_px(height).size)
+		assert_eq(player._hitbox_node.position, PlayerScaleModel.hitbox_rect_px(height).get_center())
 		assert_almost_eq(
 			player._shadow.polygon[0].x * 2.0,
 			PlayerScaleModel.shadow_size_px(height).x,

@@ -1,0 +1,31 @@
+{
+  "id": "mf-06-conversion-spot-perpendicular",
+  "requirement": "SCR-02",
+  "description": "Conversion spot: same y as the grounding point, 12 m out from the try line",
+  "seed": 105,
+  "start": "open_play",
+  "userSide": "home",
+  "autoKickUser": false,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 11,
+    "positionM": [
+      98,
+      8
+    ],
+    "runDir": [
+      1,
+      0
+    ]
+  },
+  "stopWhen": {
+    "state": "CONVERSION",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "state": "CONVERSION",
+    "carrierPosition": 10,
+    "controlledPosition": 10
+  }
+}

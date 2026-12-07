@@ -1,0 +1,48 @@
+{
+  "id": "brk-21-manual-roll-away",
+  "requirement": "TKL-10",
+  "description": "assistedRollAway off: ROLL AWAY (C) at 0.4 s moves the tackler out of the channel",
+  "seed": 201,
+  "attackDir": -1,
+  "difficulty": "normal",
+  "userRole": "defense",
+  "assistedRollAway": false,
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      49,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        70,
+        35
+      ]
+    }
+  ],
+  "scriptedInputs": [
+    {
+      "atS": 0.4,
+      "button": "context"
+    }
+  ],
+  "maxS": 8,
+  "expected": {
+    "outcome": "recovered",
+    "rollInChannel": false
+  }
+}

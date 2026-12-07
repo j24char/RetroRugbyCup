@@ -150,6 +150,22 @@ godot --headless --editor --path godot --quit   # import and compile scripts
 godot --headless --path godot -s addons/gut/gut_cmdln.gd -gexit
 godot --path godot -s scripts/tools/capture_m3b_screenshots.gd
 
+# M4 desktop verification (from repository root)
+godot --path godot                              # DevMain -> Breakdown Test or Breakdown Scenarios
+godot --headless --editor --path godot --quit   # import and compile scripts
+godot --headless --path godot -s scripts/tools/generate_player_atlas.gd   # regenerate atlas (M4 frames)
+godot --headless --path godot -s scripts/tools/run_breakdown_scenarios.gd # all breakdown fixtures, headless
+godot --headless --path godot -s addons/gut/gut_cmdln.gd -gexit           # includes the 200-sequence soak
+godot --path godot -s scripts/tools/capture_m4_screenshots.gd
+# Breakdown Test keys: WASD move, L = contextual C, Space = EVADE/SWITCH, R restart, F1 overlay.
+
+# M5 desktop verification (from repository root)
+godot --path godot                              # DevMain -> Play match (full match flow) or Match Flow Scenarios
+godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd
+godot --headless --path godot -s scripts/tools/run_match_flow_soak.gd -- --matches=100 --seed=1   # ~20 min
+godot --path godot -s scripts/tools/capture_m5_screenshots.gd
+# Play match cheats: F5 clock to last 10 s, F6 end the period, F7 carrier to the try line, F8 carrier to touch.
+
 # Godot (from /godot)
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
 # On Windows, use godot_console.exe for headless commands when output is needed.

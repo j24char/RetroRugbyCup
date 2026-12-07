@@ -1,0 +1,33 @@
+{
+  "id": "mf-15-short-kickoff-scrum-stub",
+  "requirement": "KO-03/KO-04",
+  "description": "A kickoff short of 10 m: scrum (M5 stub) to the receivers at the centre, their 9 gets the ball",
+  "seed": 114,
+  "start": "kickoff",
+  "userSide": "home",
+  "autoKickUser": false,
+  "actions": [
+    {
+      "atS": 3.8,
+      "do": "restart_kick",
+      "targetM": [
+        55,
+        35
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 1
+  },
+  "maxS": 10,
+  "expected": {
+    "statesInclude": [
+      "KICKOFF_IN_FLIGHT",
+      "SCRUM_SETUP",
+      "OPEN_PLAY"
+    ],
+    "carrierPosition": 9,
+    "carrierTeam": "away"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "brk-15-tackle-roll-weak-rear-tackler",
+  "requirement": "TKL-02",
+  "description": "Seeded miss: weak tackler from behind a strong fast carrier; the tackler stumbles",
+  "seed": 141,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": true,
+    "attributes": {
+      "strength": 95,
+      "agility": 95,
+      "speed": 95
+    }
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      49.2,
+      35
+    ],
+    "attributes": {
+      "tackling": 15,
+      "strength": 15
+    }
+  },
+  "expected": {
+    "outcome": "missed"
+  }
+}

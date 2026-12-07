@@ -1,0 +1,40 @@
+{
+  "id": "mf-27-knockout-shootout",
+  "requirement": "MAT-04",
+  "description": "Knockout still level after extra time: conversion shootout from the 22 decides it",
+  "seed": 126,
+  "start": "open_play",
+  "userSide": "none",
+  "matchType": "knockout",
+  "period": 4,
+  "score": {
+    "home": 20,
+    "away": 20
+  },
+  "clockRemainingS": 0.5,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 1.0,
+      "do": "cheat_end_period"
+    }
+  ],
+  "maxS": 120,
+  "expected": {
+    "state": "FULL_TIME",
+    "subState": "final",
+    "decidedBy": "kick_shootout",
+    "statesInclude": [
+      "FULL_TIME",
+      "SHOOTOUT",
+      "FULL_TIME"
+    ]
+  }
+}

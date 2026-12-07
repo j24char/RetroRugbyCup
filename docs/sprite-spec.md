@@ -12,11 +12,13 @@ This specification defines a drop-in replacement for the generated sprite sheet.
 
 ## Atlas layout
 
-`godot/assets/sprites/players/player_indexed.png` is a 1000 × 320 sheet:
+`godot/assets/sprites/players/player_indexed.png` is a 2040 × 320 sheet:
 
-- 25 columns of 40 × 40 frames; 8 rows in the direction order below.
+- 51 columns of 40 × 40 frames; 8 rows in the direction order below.
 - Columns 0–3: `idle` (4 frames); columns 4–9: `run` (6 frames); columns 10–15: `carry` (6 frames).
 - Columns 16–18: `kick_punt` (3 frames); columns 19–21: `kick_place` (3 frames); columns 22–24: `kick_drop` (3 frames). Each kick animation is non-looping and shares the same contact frame at frame 2.
+- M4 (`ART-06`) columns 25–47, in this order: `tackle` 25–27 (3, lunge), `fall_tackled` 28–31 (4), `fall_tackler` 32–35 (4), `grounded_ruck` 36–37 (2, looping roll), `get_up` 38–40 (3), `ruck_bind` 41–42 (2, looping), `fend` 43–44 (2, extended arm), `sidestep` 45–47 (3, lateral lean). Only `grounded_ruck` and `ruck_bind` loop. The runtime also uses `tackle` for the stumble state.
+- M5 (`SCR-01`) columns 48–50: `dive` (3 frames, non-looping): the try dive. The carrier leans forward from about 30° to lying flat with the ball held to the ground; the lowest pixel stays on row 39.
 - Rows: N, NE, E, SE, S, SW, W, NW. Author N, NE, E, SE, and S. SW mirrors SE, W mirrors E, and NW mirrors NE exactly.
 - Carry uses full frames with the ball held at chest height. Keep the ball and holding-arm pixels within the frame:
 
@@ -28,9 +30,18 @@ This specification defines a drop-in replacement for the generated sprite sheet.
 
 No text, jersey numbers, one-sided badges, or details that become incorrect when mirrored. Kit stripes, facial features, hair, and ball seams must all mirror cleanly.
 
+## M4 tackle and breakdown poses
+
+- **Grounded poses** (`fall_*` last frame, `grounded_ruck`) lie horizontally. The **lowest body pixel stays on row 39**, so the feet anchor `(20, 40)` remains the body base for Y-sorting and shadows. Centre the lying body horizontally in the frame.
+- `fall_tackled` falls backward (away from the facing direction); `fall_tackler` falls forward onto the carrier. `get_up` reverses the fall in three steps.
+- `ruck_bind` is bent over at the hips (about 45–50°), with the head toward the facing direction.
+- `fend` extends the leading arm horizontally toward the facing direction. `sidestep` leans laterally with a run-cycle leg pose.
+- The generated stand-ins come from nearest-neighbour rotation of the authored idle/run poses (`generate_player_atlas.gd`), so they are exact palette-index images. Hand-drawn replacements must keep the same columns, frame counts, palette indices, and mirror rules.
+
 ## Direction and pose guide
 
 - S (row 4) and SE (row 3) show two eyes; E (row 2) shows a profile eye. NE/N are back-facing, with no front-facing eyes. Hair and face details must stay inside the silhouette.
+- **The head is a solid rounded rectangle** (rows 7–14, columns 15–24, with the two top corners cut). It has a one-pixel outline and a filled 8 × 6 face, and it must never have a hole. Optional layers (hair styles 2–3, facial hair 1–2) sit strictly inside the face, never overlap each other, and are drawn only in the E/SE/S views. The palette shader renders an unselected optional layer as `skin_base`, never as transparent. `test_ball_spin_and_head_sprites.gd` enforces this.
 - The S-facing idle reference has a narrow head, shaded short-sleeve shirt with collar/trim or hoops, arms hanging naturally, shorts, two separated legs, sock bands, and boots. Use distinct silhouette steps rather than a rectangular full-body fill.
 - Light comes from the top-left in every direction: left/top planes use the highlight tone, center planes the base, and right/bottom planes the shadow tone. Use a dark colored outline and selective lighter outline pixels; avoid pure black outlines everywhere.
 

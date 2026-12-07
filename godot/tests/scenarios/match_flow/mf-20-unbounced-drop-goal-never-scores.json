@@ -1,0 +1,40 @@
+{
+  "id": "mf-20-unbounced-drop-goal-never-scores",
+  "requirement": "SCR-03",
+  "description": "The same strike without the bounce never scores",
+  "seed": 119,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      78,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "PLACE",
+      "targetM": [
+        110,
+        35
+      ],
+      "context": "DROP_GOAL",
+      "bounced": false
+    }
+  ],
+  "maxS": 6,
+  "stopWhen": {
+    "state": "DROP_OUT_SETUP",
+    "count": 1
+  },
+  "expected": {
+    "homePoints": 0,
+    "statesExclude": [
+      "DROP_GOAL_SCORED"
+    ]
+  }
+}

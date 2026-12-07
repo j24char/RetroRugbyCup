@@ -1,0 +1,71 @@
+{
+  "id": "brk-26-run-joiners-ai-tackler-hard",
+  "requirement": "BRK-02/TKL-11",
+  "description": "Joiners run in after delays; AI tackler roll-away on hard; CPU 9 recovers",
+  "seed": 251,
+  "attackDir": 1,
+  "difficulty": "hard",
+  "userRole": "none",
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        44,
+        30
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 4,
+      "positionM": [
+        46,
+        37
+      ]
+    },
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "positionM": [
+        55,
+        36
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "attack",
+      "positionNumber": 4,
+      "atS": 0.3,
+      "mode": "run"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.5,
+      "mode": "run"
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 9,
+    "rollInChannel": false
+  }
+}

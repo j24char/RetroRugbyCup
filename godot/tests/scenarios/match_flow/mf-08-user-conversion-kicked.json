@@ -1,0 +1,41 @@
+{
+  "id": "mf-08-user-conversion-kicked",
+  "requirement": "SCR-02",
+  "description": "The user kicks the conversion with the meter; play restarts with the away kickoff",
+  "seed": 107,
+  "start": "open_play",
+  "userSide": "home",
+  "autoKickUser": false,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      97,
+      35
+    ],
+    "runDir": [
+      1,
+      0
+    ]
+  },
+  "actions": [
+    {
+      "atS": 3.2,
+      "do": "press",
+      "button": "kick",
+      "holdS": 0.05
+    }
+  ],
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 10,
+  "expected": {
+    "statesInclude": [
+      "CONVERSION",
+      "PRE_KICKOFF_SETUP"
+    ],
+    "homeTries": 1
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "mf-19-drop-goal-scores",
+  "requirement": "SCR-03/SCR-05",
+  "description": "A bounced drop goal through the posts scores 3; the conceding team kicks off",
+  "seed": 118,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      78,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "PLACE",
+      "targetM": [
+        110,
+        35
+      ],
+      "context": "DROP_GOAL",
+      "bounced": true
+    }
+  ],
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 10,
+  "expected": {
+    "statesInclude": [
+      "DROP_GOAL_SCORED",
+      "PRE_KICKOFF_SETUP"
+    ],
+    "homePoints": 3,
+    "lastEventContains": "kickoff by away"
+  }
+}

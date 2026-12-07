@@ -1,0 +1,35 @@
+{
+  "id": "mf-24-full-time-regulation-result",
+  "requirement": "MAT-04/DEV-07",
+  "description": "Second half ends: FULL_TIME with a schema MatchResult (home wins 7-0)",
+  "seed": 123,
+  "start": "open_play",
+  "userSide": "none",
+  "period": 2,
+  "score": {
+    "home": 7,
+    "away": 0
+  },
+  "clockRemainingS": 0.5,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 1.0,
+      "do": "cheat_end_period"
+    }
+  ],
+  "maxS": 6,
+  "expected": {
+    "state": "FULL_TIME",
+    "subState": "final",
+    "winner": "home",
+    "decidedBy": "regulation"
+  }
+}

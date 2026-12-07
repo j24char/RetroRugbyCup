@@ -25,7 +25,12 @@ func test_art_06_player_scale_and_derived_geometry_follow_every_preset() -> void
 		assert_true(PlayerScaleModel.set_preset(preset_index))
 		var height: float = MatchConstants.PLAYER_BODY_HEIGHT_PRESETS_PX[preset_index]
 		assert_almost_eq(PlayerScaleModel.active_display_scale(), MatchConstants.PLAYER_DISPLAY_SCALE_PRESETS[preset_index], 0.001)
-		assert_almost_eq(PlayerScaleModel.hitbox_radius_px(height), height * MatchConstants.PLAYER_HITBOX_BODY_HEIGHT_RATIO, 0.001)
+		var hitbox: Rect2 = PlayerScaleModel.hitbox_rect_px(height)
+		var art_scale: float = PlayerScaleModel.display_scale(height)
+		assert_almost_eq(hitbox.position.y, -25.0 * art_scale, 0.001, "top of the box is at the shoulders (art row 15)")
+		assert_almost_eq(hitbox.end.y, -8.0 * art_scale, 0.001, "bottom of the box is at the knees (art row 32)")
+		assert_almost_eq(hitbox.size.x, 16.0 * art_scale, 0.001, "box is the torso width")
+		assert_lt(hitbox.size.y, height, "the hitbox is smaller than the visible body")
 		assert_almost_eq(PlayerScaleModel.shadow_size_px(height).x, height, 0.001)
 		assert_almost_eq(PlayerScaleModel.marker_size_px(height).x, height * 2.0, 0.001)
 		assert_almost_eq(PlayerScaleModel.arrow_length_px(height), height * MatchConstants.OFFSCREEN_ARROW_LENGTH_BODY_HEIGHT_RATIO, 0.001)

@@ -1,0 +1,57 @@
+{
+  "id": "brk-right-04-recoverer-repicked-midrun",
+  "requirement": "REC-01/REC-02",
+  "description": "The 9 is grounded mid-run, so recovery is re-picked (the 10)",
+  "seed": 41,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "none",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        38,
+        35
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 10,
+      "positionM": [
+        42,
+        40
+      ]
+    }
+  ],
+  "events": [
+    {
+      "atS": 0.5,
+      "team": "attack",
+      "positionNumber": 9,
+      "action": "ground"
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 10,
+    "recovererPosition": 10
+  }
+}

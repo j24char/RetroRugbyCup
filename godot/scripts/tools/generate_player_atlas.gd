@@ -52,6 +52,9 @@ const PALETTE_INDEX: Dictionary = {
 	"ball_highlight": 36
 }
 
+const KICK_ANIMATION_END: int = 6
+const SCRATCH_SIZE: int = 64
+const SCRATCH_PIVOT: Vector2 = Vector2(32.0, 44.0)
 const RUN_STRIDE: Array[int] = [-2, -1, 1, 2, 1, -1]
 const RUN_BOB: Array[int] = [0, -1, 0, 1, 0, -1]
 
@@ -90,10 +93,14 @@ func _draw_authored_rows() -> void:
 		for frame: int in range(RUN_FRAMES):
 			_draw_frame(_frame_origin(direction, 1, frame), direction, "run", frame)
 			_draw_frame(_frame_origin(direction, 2, frame), direction, "carry", frame)
-		for animation: int in range(3, ANIMATION_COUNT):
+		for animation: int in range(3, KICK_ANIMATION_END):
 			var animation_name: String = _kick_animation_name(animation)
 			for frame: int in range(MatchConstants.PLAYER_KICK_FRAME_COUNT):
 				_draw_frame(_frame_origin(direction, animation, frame), direction, animation_name, frame)
+		for animation: int in range(KICK_ANIMATION_END, ANIMATION_COUNT):
+			var m4_name: String = _m4_name(animation)
+			for frame: int in range(_frame_count(animation)):
+				_draw_m4_frame(_frame_origin(direction, animation, frame), direction, m4_name, frame)
 
 func _mirror_rows() -> void:
 	for target_direction: int in MIRROR_SOURCES:
@@ -232,61 +239,73 @@ func _draw_torso(origin: Vector2i, body_bob: int) -> void:
 	_pixel(origin, 20, y + 13, _color("outline_highlight"))
 
 func _draw_head(origin: Vector2i, direction: int) -> void:
+	# Solid rounded-rectangle head: a one-pixel outline around a fully filled
+	# 8x6 skin face. Every optional layer (hair styles 2-3, facial hair) is drawn
+	# only inside the skin area, and the palette shader shows hidden layers as
+	# skin, so no variant can leave a hole in the face.
 	_box(origin, 15, 7, 10, 8, "outline")
-	_box(origin, 16, 8, 8, 5, "skin_shadow")
-	_box(origin, 17, 9, 6, 3, "skin_base")
-	_box(origin, 18, 9, 3, 2, "skin_highlight")
-	_box(origin, 18, 12, 4, 3, "skin_base")
-	_pixel(origin, 18, 10, _color("skin_highlight"))
-	_line(origin, 15, 7, 10, "outline")
-	_line(origin, 16, 8, 8, "outline")
-	_draw_hair_style(origin, 1)
-	_draw_hair_style(origin, 2)
-	_draw_hair_style(origin, 3)
+	_pixel(origin, 15, 7, _color("transparent"))
+	_pixel(origin, 24, 7, _color("transparent"))
+	_box(origin, 16, 8, 8, 6, "skin_base")
+	_line(origin, 16, 13, 8, "skin_shadow")
+	_box(origin, 23, 9, 1, 4, "skin_shadow")
+	_box(origin, 17, 9, 2, 1, "skin_highlight")
+	_draw_hair_style(origin, direction, 1)
+	if direction >= 2:
+		# Side/front views only: in back views the always-visible crop covers
+		# the head, and an optional style must never cut a hole into it.
+		_draw_hair_style(origin, direction, 2)
+		_draw_hair_style(origin, direction, 3)
 	if direction == 3 or direction == 4:
 		_pixel(origin, 18, 11, _color("outline"))
-		_pixel(origin, 22, 11, _color("outline"))
+		_pixel(origin, 21, 11, _color("outline"))
 	elif direction == 2:
 		_pixel(origin, 22, 11, _color("outline"))
-	_draw_facial_hair(origin, 1)
-	_draw_facial_hair(origin, 2)
+	if direction >= 2:
+		_draw_facial_hair(origin, 1)
+		_draw_facial_hair(origin, 2)
 
-func _draw_hair_style(origin: Vector2i, style: int) -> void:
+func _draw_hair_style(origin: Vector2i, direction: int, style: int) -> void:
 	var base_index: int = 3 + (style - 1) * 3
 	var shadow_name: String = _palette_name(base_index)
 	var base_name: String = _palette_name(base_index + 1)
 	var highlight_name: String = _palette_name(base_index + 2)
 	if style == 1:
-		_box(origin, 15, 7, 10, 3, shadow_name)
-		_box(origin, 16, 8, 8, 1, base_name)
-		_line(origin, 17, 8, 4, highlight_name)
-		_box(origin, 16, 9, 5, 2, shadow_name)
-		_line(origin, 17, 9, 3, base_name)
-		_pixel(origin, 19, 10, _color(base_name))
-		_pixel(origin, 20, 10, _color(highlight_name))
+		# Always-visible crop: top of the head, plus the back of the head when
+		# the player faces away from the camera.
+		_line(origin, 16, 8, 8, shadow_name)
+		_line(origin, 17, 8, 5, base_name)
+		_line(origin, 18, 8, 2, highlight_name)
+		_line(origin, 16, 9, 2, shadow_name)
+		_pixel(origin, 23, 9, _color(shadow_name))
+		if direction == 0:
+			_box(origin, 16, 9, 8, 4, shadow_name)
+			_box(origin, 17, 9, 6, 3, base_name)
+			_line(origin, 18, 9, 3, highlight_name)
+		elif direction == 1:
+			_box(origin, 16, 9, 6, 3, shadow_name)
+			_box(origin, 17, 9, 4, 2, base_name)
+			_line(origin, 18, 9, 2, highlight_name)
 	elif style == 2:
-		_box(origin, 22, 9, 3, 4, shadow_name)
-		_line(origin, 22, 9, 2, highlight_name)
-		_pixel(origin, 24, 12, _color(base_name))
+		_box(origin, 22, 10, 2, 3, shadow_name)
+		_pixel(origin, 22, 10, _color(highlight_name))
+		_pixel(origin, 23, 12, _color(base_name))
 	else:
-		_box(origin, 15, 9, 3, 4, shadow_name)
-		_pixel(origin, 16, 9, _color(highlight_name))
+		_box(origin, 16, 10, 2, 3, shadow_name)
+		_pixel(origin, 17, 10, _color(highlight_name))
 		_pixel(origin, 16, 12, _color(base_name))
-		_pixel(origin, 16, 13, _color(base_name))
 
 func _draw_facial_hair(origin: Vector2i, style: int) -> void:
 	var base_index: int = 12 + (style - 1) * 3
 	var shadow_name: String = _palette_name(base_index)
 	var base_name: String = _palette_name(base_index + 1)
 	var highlight_name: String = _palette_name(base_index + 2)
-	if style == 1:
-		_line(origin, 18, 12, 4, shadow_name)
-		_pixel(origin, 18, 12, _color(base_name))
-		_pixel(origin, 19, 12, _color(highlight_name))
-	else:
-		_line(origin, 17, 13, 5, shadow_name)
-		_box(origin, 18, 13, 3, 2, base_name)
-		_pixel(origin, 19, 14, _color(highlight_name))
+	# Mustache (row 12) and goatee (row 13) never overlap, so either one can be
+	# hidden without erasing pixels of the other.
+	var row: int = 12 if style == 1 else 13
+	_line(origin, 18, row, 4, shadow_name)
+	_pixel(origin, 19, row, _color(base_name))
+	_pixel(origin, 20, row, _color(highlight_name))
 
 func _draw_rugby_ball(origin: Vector2i, direction: int) -> void:
 	var x: int = 22 if direction != 2 and direction != 6 else 24
@@ -300,6 +319,8 @@ func _frame_origin(direction: int, animation: int, frame: int) -> Vector2i:
 	return Vector2i((first_column + frame) * FRAME_WIDTH, direction * FRAME_HEIGHT)
 
 func _frame_count(animation: int) -> int:
+	if animation >= KICK_ANIMATION_END:
+		return int(PlayerSpriteFactory.M4_ANIMATIONS[animation - KICK_ANIMATION_END]["frames"])
 	match animation:
 		0:
 			return IDLE_FRAMES
@@ -311,6 +332,8 @@ func _frame_count(animation: int) -> int:
 			return MatchConstants.PLAYER_KICK_FRAME_COUNT
 
 func _first_column(animation: int) -> int:
+	if animation >= KICK_ANIMATION_END:
+		return PlayerSpriteFactory.m4_animation_column(_m4_name(animation))
 	match animation:
 		0:
 			return 0
@@ -327,6 +350,109 @@ func _first_column(animation: int) -> int:
 		_:
 			push_error("ART-06: Unknown player animation index %d" % animation)
 			return 0
+
+func _m4_name(animation: int) -> String:
+	return str(PlayerSpriteFactory.M4_ANIMATIONS[animation - KICK_ANIMATION_END]["name"])
+
+# M4 poses are derived from the authored standing poses by nearest-neighbour rotation,
+# so palette indices are preserved exactly (no blending). Grounded poses keep their
+# lowest pixel on row 39, so the feet anchor stays the body base for Y-sorting.
+func _draw_m4_frame(origin: Vector2i, direction: int, animation: String, frame: int) -> void:
+	var lean_sign: float = 1.0 if direction >= 1 and direction <= 3 else (-1.0 if direction == 4 else 1.0)
+	var base_pose: String = "idle"
+	var base_frame: int = 0
+	var angle_deg: float = 0.0
+	var shift_x: int = 0
+	var arm_extend: int = 0
+	match animation:
+		"tackle":
+			base_pose = "run"
+			base_frame = 3
+			angle_deg = [12.0, 28.0, 42.0][frame] * lean_sign
+		"fall_tackled":
+			angle_deg = [-20.0, -45.0, -70.0, -90.0][frame] * lean_sign
+		"fall_tackler":
+			base_pose = "run"
+			base_frame = 3
+			angle_deg = [25.0, 50.0, 75.0, 90.0][frame] * lean_sign
+		"grounded_ruck":
+			angle_deg = 90.0 * lean_sign
+			shift_x = [0, 1][frame]
+		"get_up":
+			angle_deg = [70.0, 40.0, 15.0][frame] * lean_sign
+		"ruck_bind":
+			angle_deg = 48.0 * lean_sign
+			shift_x = [0, 1][frame]
+		"fend":
+			arm_extend = [4, 8][frame]
+		"dive":
+			base_pose = "carry"
+			base_frame = 2
+			angle_deg = [30.0, 62.0, 88.0][frame] * lean_sign
+		"sidestep":
+			base_pose = "run"
+			base_frame = [1, 2, 4][frame]
+			angle_deg = [-8.0, -16.0, -8.0][frame] * lean_sign
+			shift_x = [-1, -3, -1][frame]
+	var scratch: Image = Image.create(SCRATCH_SIZE, SCRATCH_SIZE, false, Image.FORMAT_RGBA8)
+	scratch.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var saved_atlas: Image = atlas
+	atlas = scratch
+	var scratch_origin: Vector2i = Vector2i(12, 4)
+	_draw_frame(scratch_origin, direction, base_pose, base_frame)
+	if arm_extend > 0:
+		_draw_fend_arm(scratch_origin, direction, arm_extend)
+	atlas = saved_atlas
+	var rotated: Image = _rotate_nearest(scratch, deg_to_rad(angle_deg))
+	_blit_to_frame(rotated, origin, shift_x)
+
+func _draw_fend_arm(origin: Vector2i, direction: int, extend: int) -> void:
+	var side_view: bool = direction == 2 or direction == 6
+	var x: int = 26 if side_view else 25
+	_box(origin, x, 15, 5 + extend, 5, "outline")
+	_box(origin, x + 1, 16, 3 + extend, 3, "primary_base")
+	_box(origin, x + 2 + extend, 16, 2, 3, "skin_base")
+
+func _rotate_nearest(source: Image, angle_rad: float) -> Image:
+	var result: Image = Image.create(SCRATCH_SIZE, SCRATCH_SIZE, false, Image.FORMAT_RGBA8)
+	result.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var cos_a: float = cos(-angle_rad)
+	var sin_a: float = sin(-angle_rad)
+	for y: int in range(SCRATCH_SIZE):
+		for x: int in range(SCRATCH_SIZE):
+			var dx: float = float(x) + 0.5 - SCRATCH_PIVOT.x
+			var dy: float = float(y) + 0.5 - SCRATCH_PIVOT.y
+			var sx: int = floori(dx * cos_a - dy * sin_a + SCRATCH_PIVOT.x)
+			var sy: int = floori(dx * sin_a + dy * cos_a + SCRATCH_PIVOT.y)
+			if sx < 0 or sy < 0 or sx >= SCRATCH_SIZE or sy >= SCRATCH_SIZE:
+				continue
+			result.set_pixel(x, y, source.get_pixel(sx, sy))
+	return result
+
+func _blit_to_frame(source: Image, origin: Vector2i, shift_x: int) -> void:
+	var min_x: int = SCRATCH_SIZE
+	var max_x: int = -1
+	var max_y: int = -1
+	for y: int in range(SCRATCH_SIZE):
+		for x: int in range(SCRATCH_SIZE):
+			if source.get_pixel(x, y).a > 0.0:
+				min_x = mini(min_x, x)
+				max_x = maxi(max_x, x)
+				max_y = maxi(max_y, y)
+	if max_x < 0:
+		return
+	var offset_x: int = FRAME_WIDTH / 2 - (min_x + max_x + 1) / 2 + shift_x
+	var offset_y: int = FRAME_HEIGHT - 1 - max_y
+	for y: int in range(SCRATCH_SIZE):
+		for x: int in range(SCRATCH_SIZE):
+			var pixel: Color = source.get_pixel(x, y)
+			if pixel.a <= 0.0:
+				continue
+			var tx: int = x + offset_x
+			var ty: int = y + offset_y
+			if tx < 0 or ty < 0 or tx >= FRAME_WIDTH or ty >= FRAME_HEIGHT:
+				continue
+			atlas.set_pixel(origin.x + tx, origin.y + ty, pixel)
 
 func _kick_animation_name(animation: int) -> String:
 	match animation:

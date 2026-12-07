@@ -1,0 +1,39 @@
+{
+  "id": "mf-13-user-lineout-throw-jumper-3",
+  "requirement": "TCH-04",
+  "description": "User hooker throws with PASS hold 0.70 s: jumper 3",
+  "seed": 112,
+  "start": "open_play",
+  "userSide": "home",
+  "autoKickUser": false,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      69
+    ],
+    "runDir": [
+      0,
+      1
+    ]
+  },
+  "actions": [
+    {
+      "atS": 5.0,
+      "do": "press",
+      "button": "pass",
+      "holdS": 0.7
+    }
+  ],
+  "stopWhen": {
+    "state": "LINEOUT_IN_FLIGHT",
+    "count": 1
+  },
+  "maxS": 9,
+  "expected": {
+    "state": "LINEOUT_IN_FLIGHT",
+    "subState": "jumper_3",
+    "controlledPosition": 2
+  }
+}

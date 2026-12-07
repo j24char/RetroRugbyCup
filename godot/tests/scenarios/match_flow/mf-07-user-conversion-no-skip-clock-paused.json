@@ -1,0 +1,30 @@
+{
+  "id": "mf-07-user-conversion-no-skip-clock-paused",
+  "requirement": "SCR-02/MAT-02",
+  "description": "The user must kick the conversion; with no input it waits and the clock stays paused",
+  "seed": 106,
+  "start": "open_play",
+  "userSide": "home",
+  "autoKickUser": false,
+  "clockRemainingS": 30,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      97,
+      35
+    ],
+    "runDir": [
+      1,
+      0
+    ]
+  },
+  "maxS": 10,
+  "expected": {
+    "state": "CONVERSION",
+    "clockRemainingTicksAtLeast": 1600,
+    "statesExclude": [
+      "PRE_KICKOFF_SETUP"
+    ]
+  }
+}

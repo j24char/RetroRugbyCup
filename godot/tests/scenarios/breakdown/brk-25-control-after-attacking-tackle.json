@@ -1,0 +1,55 @@
+{
+  "id": "brk-25-control-after-attacking-tackle",
+  "requirement": "CTL-01",
+  "description": "User carrier tackled: control moves to the nearest standing unbound teammate that is not the 9",
+  "seed": 241,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        47,
+        35
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 13,
+      "positionM": [
+        46,
+        38
+      ]
+    }
+  ],
+  "scriptedInputs": [
+    {
+      "atS": 2.0,
+      "button": "context"
+    }
+  ],
+  "expected": {
+    "outcome": "recovered",
+    "pickerPosition": 9,
+    "controlled": 9
+  }
+}

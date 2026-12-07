@@ -1,0 +1,37 @@
+{
+  "id": "mf-23-half-time-switch-ends-away-kicks-off",
+  "requirement": "MAT-01/KO-02",
+  "description": "After half-time the teams switch ends and away (who did not kick off the first half) kicks off",
+  "seed": 122,
+  "start": "open_play",
+  "userSide": "none",
+  "clockRemainingS": 0.5,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      30,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 1.0,
+      "do": "cheat_end_period"
+    }
+  ],
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "HALF_TIME",
+      "PRE_KICKOFF_SETUP"
+    ],
+    "homeAttackDir": -1,
+    "period": 2,
+    "lastEventContains": "kickoff by away"
+  }
+}

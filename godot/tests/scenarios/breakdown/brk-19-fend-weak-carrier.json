@@ -1,0 +1,46 @@
+{
+  "id": "brk-19-fend-weak-carrier",
+  "requirement": "TKL-03",
+  "description": "Fend: weak carrier vs strong tackler loses; the tackle is made",
+  "seed": 181,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false,
+    "attributes": {
+      "strength": 20
+    }
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ],
+    "attributes": {
+      "strength": 90,
+      "tackling": 90
+    }
+  },
+  "scriptedInputs": [
+    {
+      "atS": 0.05,
+      "joystick": [
+        1,
+        0
+      ],
+      "button": "d"
+    }
+  ],
+  "expected": {
+    "outcome": "made"
+  }
+}

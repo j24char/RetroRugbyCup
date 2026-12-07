@@ -1,0 +1,28 @@
+{
+  "id": "mf-03-user-kickoff-meter",
+  "requirement": "KO-06/KIK-20/KIK-23",
+  "description": "User presses K at the meter: the kickoff launches (KICKOFF_IN_FLIGHT)",
+  "seed": 102,
+  "start": "kickoff",
+  "userSide": "home",
+  "autoKickUser": false,
+  "actions": [
+    {
+      "atS": 4.0,
+      "do": "press",
+      "button": "kick",
+      "holdS": 0.05
+    }
+  ],
+  "stopWhen": {
+    "state": "KICKOFF_IN_FLIGHT",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "PRE_KICKOFF_SETUP",
+      "KICKOFF_IN_FLIGHT"
+    ]
+  }
+}

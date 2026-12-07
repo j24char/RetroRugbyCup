@@ -1,0 +1,71 @@
+{
+  "id": "brk-10-outnumbered-flag-true-blocked",
+  "requirement": "BRK-05",
+  "description": "Flag true: the same PICK UP is blocked and the turnover fires at tick 90",
+  "seed": 91,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "attack",
+  "forceTackleSuccess": true,
+  "tackleAtS": 0.0,
+  "blockRecoveryWhenOutnumbered": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        48.6,
+        35
+      ]
+    },
+    {
+      "team": "attack",
+      "positionNumber": 13,
+      "positionM": [
+        46,
+        40
+      ]
+    }
+  ],
+  "joiners": [
+    {
+      "team": "defense",
+      "positionNumber": 6,
+      "atS": 0.0,
+      "mode": "instant"
+    },
+    {
+      "team": "defense",
+      "positionNumber": 8,
+      "atS": 0.0,
+      "mode": "instant"
+    }
+  ],
+  "scriptedInputs": [
+    {
+      "atS": 1.15,
+      "button": "context"
+    }
+  ],
+  "expected": {
+    "outcome": "turnover",
+    "pickerTeam": "away",
+    "breakdownTicks": 90,
+    "controlledTeam": "home"
+  }
+}

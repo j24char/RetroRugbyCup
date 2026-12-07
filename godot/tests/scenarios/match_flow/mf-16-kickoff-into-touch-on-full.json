@@ -1,0 +1,32 @@
+{
+  "id": "mf-16-kickoff-into-touch-on-full",
+  "requirement": "KO-04",
+  "description": "Kickoff directly into touch: lineout at halfway for the receivers",
+  "seed": 115,
+  "start": "kickoff",
+  "userSide": "home",
+  "autoKickUser": false,
+  "actions": [
+    {
+      "atS": 3.8,
+      "do": "restart_kick",
+      "targetM": [
+        72,
+        78
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "maxS": 10,
+  "expected": {
+    "statesInclude": [
+      "KICKOFF_IN_FLIGHT",
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP"
+    ],
+    "lastEventContains": "lineout away at x=50.0"
+  }
+}

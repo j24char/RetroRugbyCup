@@ -1,0 +1,32 @@
+{
+  "id": "mf-09-carrier-into-touch-lineout",
+  "requirement": "TCH-01/TCH-02/TCH-03",
+  "description": "Home carrier steps into touch near the corner: away throws in at x clamped to 95",
+  "seed": 108,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 14,
+    "positionM": [
+      97,
+      68
+    ],
+    "runDir": [
+      0,
+      1
+    ]
+  },
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "maxS": 6,
+  "expected": {
+    "statesInclude": [
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP"
+    ],
+    "lastEventContains": "lineout away at x=95.0"
+  }
+}

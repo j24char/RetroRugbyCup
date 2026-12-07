@@ -1,0 +1,28 @@
+{
+  "id": "mf-22-overrun-max-ten-seconds",
+  "requirement": "MAT-03",
+  "description": "Clock at 0 and no dead ball: the half ends once OVERRUN_MAX_S (10 s) has passed",
+  "seed": 121,
+  "start": "open_play",
+  "userSide": "none",
+  "clockRemainingS": 0.5,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      30,
+      35
+    ]
+  },
+  "stopWhen": {
+    "state": "HALF_TIME",
+    "count": 1
+  },
+  "maxS": 13,
+  "expected": {
+    "state": "HALF_TIME",
+    "statesExclude": [
+      "BALL_IN_TOUCH"
+    ]
+  }
+}

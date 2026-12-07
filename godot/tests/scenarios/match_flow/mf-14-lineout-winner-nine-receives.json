@@ -1,0 +1,35 @@
+{
+  "id": "mf-14-lineout-winner-nine-receives",
+  "requirement": "TCH-05/TCH-06",
+  "description": "After the contest, the winning team's 9 has the ball in open play",
+  "seed": 113,
+  "start": "open_play",
+  "userSide": "none",
+  "carrier": {
+    "team": "home",
+    "positionNumber": 14,
+    "positionM": [
+      30,
+      1
+    ],
+    "runDir": [
+      0,
+      -1
+    ]
+  },
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 10,
+  "expected": {
+    "state": "OPEN_PLAY",
+    "carrierPosition": 9,
+    "statesInclude": [
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP",
+      "LINEOUT_IN_FLIGHT",
+      "OPEN_PLAY"
+    ]
+  }
+}

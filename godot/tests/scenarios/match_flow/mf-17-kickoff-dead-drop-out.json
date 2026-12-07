@@ -1,0 +1,31 @@
+{
+  "id": "mf-17-kickoff-dead-drop-out",
+  "requirement": "KO-04/KO-05",
+  "description": "Kickoff kicked dead beyond the dead-ball line: 22 m drop-out by the receivers",
+  "seed": 116,
+  "start": "kickoff",
+  "userSide": "home",
+  "autoKickUser": false,
+  "actions": [
+    {
+      "atS": 3.8,
+      "do": "restart_kick",
+      "targetM": [
+        115,
+        35
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "DROP_OUT_SETUP",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "statesInclude": [
+      "KICKOFF_IN_FLIGHT",
+      "DROP_OUT_SETUP"
+    ],
+    "lastEventContains": "22 drop-out by away"
+  }
+}
