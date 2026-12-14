@@ -29,7 +29,9 @@ func test_kik_30_live_kick_leaves_the_kicker() -> void:
 		assert_true(controller.configure_kick_test(context, 1, 80.0, "normal", MatchConstants.GOAL_POST_CENTER_Y_M))
 		var kicker: RugbyPlayer = controller.controlled_player
 		controller.input_source.emit_button("kick", true, controller.simulation_tick)
-		BreakdownScenarioRunner.step_ticks(controller, 40)
+		# 34 ticks: a long kick for both the hold-to-charge (open play) and the placed-kick meter,
+		# which fills once every 0.9-1.6 s (by kicking) and rolls over.
+		BreakdownScenarioRunner.step_ticks(controller, 34)
 		controller.input_source.emit_button("kick", false, controller.simulation_tick)
 		BreakdownScenarioRunner.step_ticks(controller, 30)
 		assert_eq(controller.ball.state, MatchConstants.BALL_STATE_IN_FLIGHT, KickContext.display_name(context))
@@ -60,5 +62,42 @@ func test_ply_hitbox_is_shoulders_to_knees_and_drives_separation() -> void:
 	assert_eq(first._separation_direction(), Vector2.ZERO, "boxes just apart: no push")
 	second.global_position = origin + Vector2(box.size.x * 0.5, 0.0)
 	assert_eq(first._separation_direction(), Vector2.LEFT, "overlapping boxes push apart")
+	scene.queue_free()
+	await get_tree().process_frame
+
+func test_kik_04_spills_use_screen_speed_not_metres() -> void:
+	# KICK_SPILL / FUMBLE_SPILL speeds are px/s; they used to be scaled by px-per-metre again.
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2(1.0, 1.0), Vector2(-3.0, 1.0)]:
+		assert_almost_eq(AxisHelpers.px_velocity(direction, MatchConstants.KICK_SPILL_SPEED_PX_S).length(), MatchConstants.KICK_SPILL_SPEED_PX_S, 0.001)
+	assert_eq(AxisHelpers.px_velocity(Vector2.ZERO, 100.0), Vector2.ZERO)
+
+func test_kik_04_ground_contact_never_speeds_the_ball_up() -> void:
+	var scene: Node2D = MATCH_SCENE.instantiate()
+	add_child(scene)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var controller: MatchController = scene.get_node("MatchController")
+	BreakdownScenarioRunner.freeze_scene_physics(controller)
+	var ball: Ball = controller.ball
+	if ball.carrier != null:
+		ball.carrier.set_carrying_placeholder(false)
+		ball.carrier = null
+	ball.state = MatchConstants.BALL_STATE_LOOSE
+	ball.flight.start_flight(Vector2(500.0, 400.0), Vector2(980.0, 400.0), 12.0, 1.0)
+	ball.advance(0.9)
+	var arriving: float = ball.flight.ground_speed_px_s()
+	ball.drop_at(ball.global_position, Vector2(9000.0, 0.0))
+	assert_lte(ball.flight.velocity_px_s.length(), arriving * MatchConstants.BALL_BOUNCE_SPEED_DECAY + 0.001, "a spill off a landing ball is slower than the ball was")
+	# In real CPU-vs-CPU play no loose ball on the ground ever runs on faster than the cap.
+	MatchAISoak.rate_teams(controller, 1)
+	MatchFlowScenarioRunner.apply(controller, MatchAISoak.fixture_for(1, 30.0, "normal"))
+	var fastest_mps: float = 0.0
+	for _tick: int in range(3600):
+		MatchFlowScenarioRunner.step(controller)
+		var stage: int = ball.flight.stage
+		if ball.state == MatchConstants.BALL_STATE_LOOSE and (stage == BallFlight.Stage.BOUNCING or stage == BallFlight.Stage.ROLLING):
+			var velocity: Vector2 = ball.flight.velocity_px_s
+			fastest_mps = maxf(fastest_mps, Vector2(velocity.x / MatchConstants.PX_PER_METER_X, velocity.y / MatchConstants.PX_PER_METER_Y).length())
+	assert_lte(fastest_mps, MatchConstants.BALL_LANDING_MAX_SPEED_MPS + 0.001, "a bouncing / rolling ball never runs on faster than the landing cap")
 	scene.queue_free()
 	await get_tree().process_frame

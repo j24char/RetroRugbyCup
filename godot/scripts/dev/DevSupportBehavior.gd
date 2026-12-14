@@ -10,8 +10,9 @@ func configure_formation(controller: MatchController) -> void:
 	carrier.global_position = PitchModel.meters_to_px(origin_m)
 	for player: RugbyPlayer in controller.players:
 		player.velocity = Vector2.ZERO
-		player.set_body_state(PlayerStates.IDLE)
 		player.is_injured = false
+		player.off_field = false
+		player.set_body_state(PlayerStates.IDLE)
 		if player == carrier:
 			continue
 		if player.team_side == carrier.team_side:

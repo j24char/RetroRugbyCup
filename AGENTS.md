@@ -135,7 +135,7 @@ godot --path godot -s scripts/tools/capture_m2_screenshots.gd
 godot --path godot -s scripts/tools/run_m2_stress.gd -- --frames=600
 
 # M2.1 desktop verification (from repository root)
-godot --headless --path godot -s scripts/tools/generate_player_atlas.gd
+godot --headless --path godot -s scripts/tools/import_player_paintable.gd   # player art is hand-painted: docs/sprite-painting.md
 godot --path godot -s scripts/tools/capture_m2_1_screenshots.gd
 # In Players Test, press 1–4 to select the player-size preset.
 
@@ -153,7 +153,7 @@ godot --path godot -s scripts/tools/capture_m3b_screenshots.gd
 # M4 desktop verification (from repository root)
 godot --path godot                              # DevMain -> Breakdown Test or Breakdown Scenarios
 godot --headless --editor --path godot --quit   # import and compile scripts
-godot --headless --path godot -s scripts/tools/generate_player_atlas.gd   # regenerate atlas (M4 frames)
+godot --headless --path godot -s scripts/tools/import_player_paintable.gd   # painted sheet -> game atlas (generator retired)
 godot --headless --path godot -s scripts/tools/run_breakdown_scenarios.gd # all breakdown fixtures, headless
 godot --headless --path godot -s addons/gut/gut_cmdln.gd -gexit           # includes the 200-sequence soak
 godot --path godot -s scripts/tools/capture_m4_screenshots.gd
@@ -165,6 +165,31 @@ godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd
 godot --headless --path godot -s scripts/tools/run_match_flow_soak.gd -- --matches=100 --seed=1   # ~20 min
 godot --path godot -s scripts/tools/capture_m5_screenshots.gd
 # Play match cheats: F5 clock to last 10 s, F6 end the period, F7 carrier to the try line, F8 carrier to touch.
+
+# M6 desktop verification (from repository root)
+godot --path godot                              # DevMain -> Play match, or Match Flow + Referee Scenarios
+godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd -- --dir=referee [--only=ref-07] [--verbose]
+godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd -- --dir=all   # M5 + M6 fixtures
+godot --path godot -s scripts/tools/capture_m6_screenshots.gd
+# M6 cheats: F9 penalty to the team in possession at the ball, F10 scrum (knock-on) to it.
+# Penalty / free-kick menu: tap a button, or keys 1-4 while it is open.
+
+# M7 desktop verification (from repository root)
+godot --path godot                              # DevMain -> Play match: CPU AI on both teams, injuries, subs
+godot --headless --path godot -s scripts/tools/run_ai_soak.gd -- --matches=30 --seed=1 [--half=60] [--difficulty=normal] [--verbose]   # ~8 min
+godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd -- --dir=injury   # INJ / SUB / FAT fixtures
+godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd -- --dir=all      # M5 + M6 + M7 + M8 fixtures
+xvfb-run -a godot --path godot -s scripts/tools/capture_m7_screenshots.gd
+# Subs menu: SUBS button (top right) or P / Esc at a stoppage; it opens by itself after a Match Injury.
+
+# M8 verification (from repository root)
+godot --headless --path godot -s scripts/tools/run_match_flow_scenarios.gd -- --dir=stats   # STA-03 fixtures
+godot --headless --path godot -s scripts/tools/export_match_result_fixture.gd             # rewrites schema/fixtures/match_full_time.json
+xvfb-run -a godot --path godot -s scripts/tools/capture_m8_screenshots.gd
+node tools/gen_bridge.js [--check]                                                        # after any schema change
+cd app && npm test && npm run typecheck && npm run lint
+# Stats panel: F3 during a match; it opens by itself at full time.
+# F1 debug text + all player names, F2 Mock App panel (hidden in Play match), F3 stats.
 
 # Godot (from /godot)
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit

@@ -12,6 +12,10 @@ var ui: PlayersTestUI
 var breakdown_ground_overlay: BreakdownOverlay
 var breakdown_bar_overlay: BreakdownOverlay
 var match_hud: MatchHud
+var penalty_menu: PenaltyMenu
+var subs_menu: SubsMenu
+var stats_panel: StatsPanel
+var referee_view: RefereeView
 var match_flow_fixture_live: bool = false
 
 func _physics_process(_delta: float) -> void:
@@ -102,6 +106,32 @@ func _ready() -> void:
 	match_hud.name = "MatchHud"
 	$HUD.add_child(match_hud)
 	controller.match_flow.banner_requested.connect(match_hud.show_banner)
+	controller.match_flow.status_changed.connect(match_hud.set_status)
+	penalty_menu = PenaltyMenu.new()
+	penalty_menu.name = "PenaltyMenu"
+	$HUD.add_child(penalty_menu)
+	controller.match_flow.options_requested.connect(penalty_menu.open)
+	controller.match_flow.options_closed.connect(penalty_menu.close)
+	penalty_menu.option_chosen.connect(func(option: String) -> void: controller.match_flow.choose_option(option))
+	subs_menu = SubsMenu.new()
+	subs_menu.name = "SubsMenu"
+	$HUD.add_child(subs_menu)
+	subs_menu.setup(controller.match_flow)
+	stats_panel = StatsPanel.new()
+	stats_panel.name = "StatsPanel"
+	$HUD.add_child(stats_panel)
+	stats_panel.setup(controller.match_flow)
+	# PRD 4.4: match.stats (possession / territory) at most once a second.
+	controller.match_flow.stats.stats_updated.connect(func(payload: Dictionary) -> void:
+		bridge.emit_event("match.stats", payload)
+	)
+	controller.match_flow.substitution_made.connect(func(info: Dictionary) -> void:
+		ui.set_event_status("SUB %s: %s off, %s on (%s)" % [str(info["team"]), str(info["off"]), str(info["on"]) if not str(info["on"]).is_empty() else "none - playing short", str(info["reason"])])
+	)
+	referee_view = RefereeView.new()
+	referee_view.name = "Referee"
+	$Entities.add_child(referee_view)
+	referee_view.setup(controller)
 	controller.match_flow.score_changed.connect(func(event: Dictionary) -> void:
 		bridge.emit_event("match.score", event)
 	)
@@ -131,7 +161,7 @@ func _process(_delta: float) -> void:
 		PlayerScaleModel.physical_height_mm(PlayerScaleModel.active_body_height_px)
 	]
 	ui.set_metrics(
-		("M5 MATCH" if controller.match_flow.enabled else "M4 BREAKDOWN TEST" if controller.flow.dev_joiner != null else ("M3B KICK TEST" if controller.kick_test_active else "M3A PASS TEST"))
+		("M6 MATCH" if controller.match_flow.enabled else "M4 BREAKDOWN TEST" if controller.flow.dev_joiner != null else ("M3B KICK TEST" if controller.kick_test_active else "M3A PASS TEST"))
 		+ "  |  FPS %d\n" % Engine.get_frames_per_second()
 		+ "%s vs %s  |  seed %d  |  %d active\n" % [
 			home_name, away_name, controller.match_definition.seed, controller.players.size()
@@ -160,7 +190,7 @@ func _process(_delta: float) -> void:
 			str(controller.away_kit_swapped), str(controller.camera_target_mode == "ball")
 		]
 		+ size_status + "\n"
-		+ "WASD/arrows move  J pass  K kick  L DROP  Tab cycle  M ball  V defense  1-4 size\n"
+		+ "WASD/arrows move  J pass  K kick  L DROP  Tab cycle  M ball  V defense  1-4 size  P subs  F1 debug  F2 panel  F3 stats\n"
 		+ controller.get_pass_debug_text()
 		+ "\n"
 		+ controller.get_kick_debug_text()
@@ -168,6 +198,8 @@ func _process(_delta: float) -> void:
 		+ controller.flow.debug_text()
 		+ "\n"
 		+ controller.match_flow.debug_text()
+		+ "\n"
+		+ controller.referee.debug_text()
 	)
 	ui.set_context_action(controller.flow.context_action())
 	match_hud.set_scoreboard(controller.match_flow.scoreboard_text() if controller.match_flow.enabled else "")
@@ -254,6 +286,8 @@ func _on_teams_spawned() -> void:
 	elif MatchFlow.play_match_requested:
 		MatchFlow.play_match_requested = false
 		controller.match_flow.start_match(controller.match_payload)
+		# Playtest fix (2026-12-14): a clean screen for play; F2 brings the Mock App panel back.
+		ui.set_panel_visible(false)
 		status = "Play match: F5 last 10 s, F6 end period, F7 carrier to try line, F8 carrier to touch"
 	elif PassingScenarioRunner.passing_test_mode:
 		PassingScenarioRunner.passing_test_mode = false
@@ -344,7 +378,9 @@ func _set_player_size_preset(preset_index: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and not event.echo:
-		if event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_4:
+		if event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_4 and penalty_menu.visible:
+			penalty_menu.choose_index(int(event.keycode) - int(KEY_1))
+		elif event.pressed and event.keycode >= KEY_1 and event.keycode <= KEY_4:
 			_set_player_size_preset(int(event.keycode) - int(KEY_1))
 		elif event.keycode == KEY_J:
 			_key_button_event("pass", event.pressed)
@@ -363,6 +399,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			controller.set_defending(ui.defending)
 		elif event.pressed and event.keycode == KEY_F1:
 			ui.set_overlay_visible(not ui.overlay_visible)
+		elif event.pressed and event.keycode == KEY_F2:
+			ui.set_panel_visible(not ui.panel_visible())
 		elif event.pressed and event.keycode == KEY_F5 and controller.match_flow.enabled:
 			controller.match_flow.cheat_last_ten_seconds()
 		elif event.pressed and event.keycode == KEY_F6 and controller.match_flow.enabled:
@@ -371,9 +409,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cheat_move_carrier(Vector2(1.0, 0.0))
 		elif event.pressed and event.keycode == KEY_F8:
 			_cheat_move_carrier(Vector2(0.0, 1.0))
+		elif event.pressed and event.keycode == KEY_F9 and controller.match_flow.enabled:
+			controller.referee.cheat_whistle(RefereeModel.AWARD_PENALTY)
+		elif event.pressed and event.keycode == KEY_F10 and controller.match_flow.enabled:
+			controller.referee.cheat_whistle(RefereeModel.AWARD_SCRUM)
 		elif event.pressed and event.keycode == KEY_R and BreakdownScenarioRunner.test_active:
 			BreakdownScenarioRunner.apply(controller, BreakdownScenarioRunner.test_config)
 			ui.set_event_status("Breakdown Test restarted")
+		elif event.pressed and event.keycode == KEY_F3:
+			# M8: live match stats (the panel also opens by itself at full time).
+			stats_panel.toggle_live()
+		elif event.pressed and event.keycode == KEY_P and controller.match_flow.enabled:
+			# M7 SUB-02: P opens / closes the tactical (substitutions) menu at a stoppage.
+			if controller.match_flow.sub_menu_open:
+				controller.match_flow.close_sub_menu()
+			else:
+				subs_menu.request_open()
+		elif event.pressed and event.keycode == KEY_ESCAPE and controller.match_flow.enabled and (controller.match_flow.sub_menu_open or controller.match_flow.can_open_tactical()):
+			if controller.match_flow.sub_menu_open:
+				controller.match_flow.close_sub_menu()
+			else:
+				subs_menu.request_open()
 		elif event.pressed and event.keycode == KEY_ESCAPE:
 			BreakdownScenarioRunner.test_active = false
 			get_tree().change_scene_to_file("res://scenes/dev/DevMain.tscn")

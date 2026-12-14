@@ -1,7 +1,9 @@
 extends SceneTree
 
-const FRAME_WIDTH: int = MatchConstants.PLAYER_SPRITE_FRAME_WIDTH_ART_PX
-const FRAME_HEIGHT: int = MatchConstants.PLAYER_SPRITE_FRAME_HEIGHT_ART_PX
+# The retired procedural art is drawn in the legacy 40 x 40 frames, then re-laid into the
+# current frame size (PlayerPaintSheet.respace) before saving.
+const FRAME_WIDTH: int = MatchConstants.LEGACY_PLAYER_SPRITE_FRAME_ART_PX
+const FRAME_HEIGHT: int = MatchConstants.LEGACY_PLAYER_SPRITE_FRAME_ART_PX
 const DIRECTION_COUNT: int = MatchConstants.PLAYER_SPRITE_DIRECTION_COUNT
 const ANIMATION_COUNT: int = MatchConstants.PLAYER_SPRITE_ANIMATION_COUNT
 const AUTHORED_DIRECTIONS: Array[int] = [0, 1, 2, 3, 4]
@@ -61,10 +63,17 @@ const RUN_BOB: Array[int] = [0, -1, 0, 1, 0, -1]
 var atlas: Image
 
 func _initialize() -> void:
+	# The procedural generator is retired: the hand-painted sheet in art/players/ is the
+	# source of truth (see docs/sprite-painting.md). Regenerating would discard that art.
+	if FileAccess.file_exists(PlayerPaintSheet.paintable_path()) and not OS.get_cmdline_user_args().has("--force"):
+		push_error("ART-06: generate_player_atlas.gd is retired; the player art is painted in %s. Run import_player_paintable.gd instead (or pass -- --force to overwrite the game atlas with the old procedural art)." % PlayerPaintSheet.paintable_path())
+		quit(1)
+		return
 	atlas = Image.create(FRAME_WIDTH * ATLAS_FRAMES, FRAME_HEIGHT * DIRECTION_COUNT, false, Image.FORMAT_RGBA8)
 	atlas.fill(Color(0.0, 0.0, 0.0, 0.0))
 	_draw_authored_rows()
 	_mirror_rows()
+	atlas = PlayerPaintSheet.respace(atlas, FRAME_WIDTH, MatchConstants.PLAYER_SPRITE_FRAME_WIDTH_ART_PX, DIRECTION_COUNT)
 
 	var absolute_path: String = ProjectSettings.globalize_path(ATLAS_PATH)
 	var directory_error: Error = DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())

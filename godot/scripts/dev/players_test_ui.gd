@@ -26,7 +26,9 @@ var follow_ball: bool = false
 var stress_enabled: bool = false
 var recording: bool = false
 var hitboxes_visible: bool = false
-var overlay_visible: bool = true
+# Playtest fix (2026-12-14): the debug text (and every player's name) is off by default; F1
+# shows it. F2 shows / hides the Mock App panel.
+var overlay_visible: bool = false
 var _buttons: Dictionary = {}
 var _joystick: TouchJoystickControl
 var _control_panel: PanelContainer
@@ -121,7 +123,10 @@ func set_pass_status(status: Dictionary) -> void:
 
 func set_kick_status(status: Dictionary) -> void:
 	var state: String = str(status.get("state", "idle"))
-	if state == "idle" or state == "resolved" or state == "cancelled":
+	var kicking: bool = not (state == "idle" or state == "resolved" or state == "cancelled")
+	_kick_meter.visible = kicking
+	_kick_type_label.visible = kicking
+	if not kicking:
 		_kick_meter.clear()
 	else:
 		_kick_meter.set_value(
@@ -147,7 +152,19 @@ func set_context_action(action: String) -> void:
 func set_overlay_visible(value: bool) -> void:
 	overlay_visible = value
 	_debug_label.visible = value
+	RugbyPlayer.show_all_names = value
 	overlay_toggled.emit(value)
+
+func set_panel_visible(value: bool) -> void:
+	if _control_panel.visible != value:
+		_toggle_panel()
+
+func panel_visible() -> bool:
+	return _control_panel.visible
+
+# The kick meter and kick-type caption only show while a kick is being taken.
+func kick_meter_visible() -> bool:
+	return _kick_meter.visible
 
 func _build_controls() -> void:
 	_joystick = TouchJoystickControl.new()
@@ -256,6 +273,7 @@ func _build_controls() -> void:
 	_debug_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.9))
 	_debug_label.add_theme_constant_override("shadow_offset_x", 2)
 	_debug_label.add_theme_constant_override("shadow_offset_y", 2)
+	_debug_label.visible = overlay_visible
 	add_child(_debug_label)
 	_layout_controls()
 

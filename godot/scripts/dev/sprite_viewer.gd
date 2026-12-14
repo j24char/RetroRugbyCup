@@ -59,6 +59,11 @@ func _build_ui() -> void:
 		get_tree().change_scene_to_file("res://scenes/dev/DevMain.tscn")
 	)
 	toolbar.add_child(back_button)
+	var import_button: Button = Button.new()
+	import_button.text = "Import painted sheet + reload"
+	import_button.tooltip_text = "Converts art/players/player_paintable.png into the game atlas and redraws this viewer."
+	import_button.pressed.connect(_on_import_pressed)
+	toolbar.add_child(import_button)
 	var title: Label = Label.new()
 	title.text = "Player Sprite Viewer  |  Indexed palette + live shader"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -458,6 +463,22 @@ func _preview_size() -> Vector2:
 		MatchConstants.PLAYER_SPRITE_FRAME_WIDTH_ART_PX * scale,
 		MatchConstants.PLAYER_SPRITE_FRAME_HEIGHT_ART_PX * scale
 	)
+
+# ART-06: paint -> save -> click. On failure the old atlas stays and the problems are listed.
+func _on_import_pressed() -> void:
+	var result: Dictionary = PlayerPaintSheet.import_file()
+	if not bool(result["ok"]):
+		var lines: PackedStringArray = PackedStringArray(["Sprite import FAILED (%d problems); nothing changed:" % int(result["error_count"])])
+		for message: String in result["errors"]:
+			lines.append("- " + message)
+		var dialog: AcceptDialog = AcceptDialog.new()
+		dialog.title = "Painted sprite import"
+		dialog.dialog_text = "\n".join(lines)
+		add_child(dialog)
+		dialog.popup_centered(Vector2i(900, 500))
+		push_warning(dialog.dialog_text)
+		return
+	get_tree().reload_current_scene()
 
 func _on_zoom_toggled(enabled: bool) -> void:
 	_zoomed = enabled

@@ -29,12 +29,13 @@ func _build_menu() -> void:
     _add_button(menu, "Passing Test", _passing_test)
     _add_button(menu, "Kick Test", _kick_test)
     _add_button(menu, "Sprite Viewer", _sprite_viewer)
+    _add_button(menu, "Import painted sprites", _import_painted_sprites)
     _add_button(menu, "Pitch Test", _pitch_test)
     _add_button(menu, "Scenarios", _open_scenarios)
     _add_button(menu, "Kicking Scenarios", _open_kicking_scenarios)
     _add_button(menu, "Breakdown Test", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/BreakdownTestSetup.tscn"))
     _add_button(menu, "Breakdown Scenarios", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/BreakdownScenarios.tscn"))
-    _add_button(menu, "Match Flow Scenarios", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/MatchFlowScenarios.tscn"))
+    _add_button(menu, "Match Flow + Referee Scenarios", func() -> void: get_tree().change_scene_to_file("res://scenes/dev/MatchFlowScenarios.tscn"))
     _add_button(menu, "Sim headless", _sim_headless)
     _add_button(menu, "Window 19.5:9", func() -> void: _set_window_preset(MatchConstants.WINDOW_PRESET_19_5_9_WIDTH))
     _add_button(menu, "Window 20:9", func() -> void: _set_window_preset(MatchConstants.WINDOW_PRESET_20_9_WIDTH))
@@ -137,6 +138,19 @@ func _pitch_test() -> void:
 
 func _sprite_viewer() -> void:
     get_tree().change_scene_to_file("res://scenes/dev/SpriteViewer.tscn")
+
+# ART-06: converts art/players/player_paintable.png into the game atlas. Scenes opened
+# afterwards (Sprite Viewer, Play match, ...) load the new sprites.
+func _import_painted_sprites() -> void:
+    var result: Dictionary = PlayerPaintSheet.import_file()
+    if bool(result["ok"]):
+        final_result.text = "Imported painted sprites from %s\nOpen Sprite Viewer or a match to see them." % PlayerPaintSheet.paintable_path()
+        return
+    var lines: PackedStringArray = PackedStringArray(["Sprite import FAILED (%d problems); the game atlas was not changed:" % int(result["error_count"])])
+    for message: String in result["errors"]:
+        lines.append("- " + message)
+    final_result.text = "\n".join(lines)
+    push_warning(final_result.text)
 
 func _set_window_preset(width: int) -> void:
     get_window().size = Vector2i(width, MatchConstants.WINDOW_PRESET_HEIGHT)

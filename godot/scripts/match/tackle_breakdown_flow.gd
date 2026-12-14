@@ -10,6 +10,7 @@ const ACTION_PICK_UP: String = "PICK UP"
 const ACTION_RUCK: String = "RUCK"
 const ACTION_TACKLE: String = "TACKLE"
 const ACTION_DROP: String = "DROP"
+const ACTION_MARK: String = "MARK"
 
 var controller: MatchController
 var tackle_system: TackleSystem = TackleSystem.new()
@@ -32,6 +33,9 @@ var last_switch_press_tick: int = -1000000
 var last_control_reason: String = ""
 var tackle_buffer_until_tick: int = -1
 var event_log: Array[String] = []
+# INF-05 (M6): set by the RefereeManager in a real match; returns {"fumbled", "direction_m", ...}.
+var fumble_resolver: Callable
+var last_fumble: Dictionary = {}
 
 func configure(match_controller: MatchController) -> void:
 	controller = match_controller
@@ -101,7 +105,11 @@ func step(tick: int, delta_s: float) -> void:
 		last_tackle_event = {"outcome": str(tackle_result["outcome"]), "tick": tick, "payload": tackle_result["payload"]}
 	match str(tackle_result["outcome"]):
 		TackleSystem.OUTCOME_MADE:
-			_begin_breakdown(tackle_result["payload"], tick)
+			var fumble: Dictionary = fumble_resolver.call(tackle_result["payload"]) if fumble_resolver.is_valid() else {}
+			if bool(fumble.get("fumbled", false)):
+				_fumble_tackle(tackle_result["payload"], fumble, tick)
+			else:
+				_begin_breakdown(tackle_result["payload"], tick)
 		TackleSystem.OUTCOME_MISSED, TackleSystem.OUTCOME_EVADED, TackleSystem.OUTCOME_ABORTED:
 			state_machine.transition(MatchStateMachine.OPEN_PLAY, tick, str(tackle_result["outcome"]))
 	if breakdown.active:
@@ -174,6 +182,32 @@ func _begin_breakdown(payload: Dictionary, tick: int) -> void:
 	else:
 		_force_defending_switch()
 
+# INF-05: the tackled carrier loses the ball in the contact. Both players go down briefly and
+# get up (no breakdown forms); the ball spills along the impact and a forward spill is a
+# knock-on for the RefereeManager (controller.ball_spilled).
+func _fumble_tackle(payload: Dictionary, fumble: Dictionary, tick: int) -> void:
+	var carrier: RugbyPlayer = payload["carrier"]
+	var tackler: RugbyPlayer = payload["tackler"]
+	last_fumble = fumble.duplicate()
+	controller._reset_pass_state()
+	var ground_ticks: int = SimTicks.from_seconds(MatchConstants.FUMBLE_GROUND_S)
+	for player: RugbyPlayer in [carrier, tackler]:
+		player.set_move_command(Vector2.ZERO, 0.0)
+		player.velocity = Vector2.ZERO
+		player.set_body_state(PlayerStates.GETTING_UP, ground_ticks)
+	var velocity_px: Vector2 = AxisHelpers.px_velocity(Vector2(fumble["direction_m"]), MatchConstants.FUMBLE_SPILL_SPEED_PX_S)
+	controller.ball.drop_at(carrier.global_position, velocity_px)
+	controller.ball_position = controller.ball.global_position
+	controller.hold_pickup_cooldown()
+	var spill: String = PassingSystem.spill_direction(velocity_px, Vector2(float(carrier.attack_dir), 0.0))
+	last_fumble["spill"] = spill
+	_log("fumble in the tackle: spilled %s (p=%.2f roll=%.2f)" % [spill, float(fumble.get("probability", 0.0)), float(fumble.get("roll", -1.0))])
+	state_machine.transition(MatchStateMachine.OPEN_PLAY, tick, "fumble")
+	controller.ball_spilled.emit(spill, carrier.team_side)
+	controller.ball.ball_spilled.emit(spill, carrier.team_side)
+	if user_control_enabled and controller.controlled_player != null and not controller.controlled_player.can_handle_ball():
+		controller.switch_to_nearest_ball_teammate()
+
 # [ASSUMPTION] control after the user's carrier is tackled: the nearest standing, unbound
 # teammate that is not the recoverer, so the 9 runs in under AI and the user can press PICK UP.
 func _control_after_attacking_tackle() -> void:
@@ -201,6 +235,11 @@ func _resolve_breakdown(picker: RugbyPlayer, turnover: bool, tick: int) -> void:
 
 func context_action() -> String:
 	if not enabled or controller.controlled_player == null:
+		return ACTION_NONE
+	# PEN-03: MARK replaces the other contextual actions during its 1 s window.
+	if controller.match_flow != null and controller.match_flow.mark_available():
+		return ACTION_MARK
+	if controller.match_flow != null and controller.match_flow.blocks_play_input():
 		return ACTION_NONE
 	if breakdown.manual_roll_available():
 		return ACTION_ROLL_AWAY

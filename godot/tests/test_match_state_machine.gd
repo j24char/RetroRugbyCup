@@ -41,7 +41,7 @@ func test_state_machine_every_pair_is_accepted_or_rejected_as_specified() -> voi
 
 func test_state_machine_reset_and_unknown_state() -> void:
 	var machine: MatchStateMachine = _machine_in(MatchStateMachine.BREAKDOWN)
-	assert_false(machine.transition("SCRUM_SETUP", 3), "SCRUM_SETUP is not reachable from BREAKDOWN")
+	assert_false(machine.transition("LINEOUT_SETUP", 3), "LINEOUT_SETUP is not reachable from BREAKDOWN (M6 made SCRUM_SETUP reachable after advantage)")
 	machine.reset(20)
 	assert_eq(machine.state, MatchStateMachine.OPEN_PLAY)
 	assert_eq(machine.ticks_in_state(50), 30)

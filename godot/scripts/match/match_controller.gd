@@ -8,6 +8,9 @@ signal ball_spilled(direction: String, team: String)
 signal kick_status_changed(status: Dictionary)
 signal kick_resolved(result: KickResult)
 signal caught_on_full(player: RugbyPlayer, inside_own_22: bool)
+# M6 referee hooks: every player who takes possession, and every pass at release.
+signal ball_played(player: RugbyPlayer)
+signal pass_launched(passer: RugbyPlayer, origin_px: Vector2, target_px: Vector2)
 
 const DEV_RATINGS_PATH: String = "res://data/dev/nations.json"
 const FORMATION_PATH: String = "res://data/formations/dev_static.json"
@@ -117,6 +120,10 @@ var set_piece_ball_lock: bool = false
 # One-shot: the next launched kick flies exactly at its target (CPU goal kicks whose outcome
 # was already rolled with KickModel.cpu_goal_probability).
 var next_kick_exact: bool = false
+# M6: the RefereeManager (only active inside a real match) and a dev switch that lets a
+# fixture throw a forward pass to exercise the INF-04 safeguard (PAS-06 normally clamps it).
+var referee: RefereeManager
+var dev_allow_forward_pass: bool = false
 
 func configure(
 	entity_node: Node2D,
@@ -260,6 +267,11 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_scripted_dev_input()
 	var command: Dictionary = input_source.command_for_tick(simulation_tick)
+	if match_flow != null and match_flow.sub_menu_open:
+		# SUB-02: paused for the substitutions menu; input is consumed, nobody moves.
+		match_flow.step(simulation_tick)
+		simulation_tick += 1
+		return
 	var move: Dictionary = command["move"]
 	_last_joystick = Vector2(float(move["x"]), float(move["y"]))
 	for event: Dictionary in command["buttons"]:
@@ -269,8 +281,11 @@ func _physics_process(delta: float) -> void:
 		elif event["button"] == "kick":
 			_handle_kick_button(bool(event["pressed"]), int(event["tick"]))
 		elif event["button"] == "context" and bool(event["pressed"]):
-			# INP-02 slot C is contextual: ROLL AWAY / PICK UP / RUCK / TACKLE / DROP.
-			flow.handle_context_press(int(event["tick"]), _last_joystick)
+			# INP-02 slot C is contextual: MARK / ROLL AWAY / PICK UP / RUCK / TACKLE / DROP.
+			if match_flow != null and match_flow.press_mark():
+				pass
+			elif match_flow == null or not match_flow.blocks_play_input():
+				flow.handle_context_press(int(event["tick"]), _last_joystick)
 		if event["button"] == "d" and event["pressed"]:
 			# INP-02 slot D: EVADE when attacking, SWITCH when defending.
 			flow.handle_d_press(int(event["tick"]), _last_joystick)
@@ -311,6 +326,9 @@ func _physics_process(delta: float) -> void:
 	flow.step(simulation_tick, delta)
 	_advance_ball(delta)
 	match_flow.step(simulation_tick)
+	# M7: AI commands are set last so they win over anything earlier in the tick.
+	if match_flow.enabled:
+		match_flow.ai.update()
 	if kick_drop_pending:
 		_advance_drop_goal_window()
 	simulation_tick += 1
@@ -338,6 +356,8 @@ func _handle_pass_button(pressed: bool, event_tick: int) -> void:
 	# TCH-04: during a user lineout the PASS hold chooses the jumper.
 	if match_flow != null and match_flow.wants_pass_input():
 		match_flow.handle_pass_button(pressed, event_tick)
+		return
+	if match_flow != null and match_flow.blocks_play_input() and not pass_held:
 		return
 	if pressed:
 		if (
@@ -450,7 +470,7 @@ func _launch_pass(passer: RugbyPlayer, selection: Dictionary) -> bool:
 	var forward_component: float = (
 		accurate_target_px.x - origin_px.x
 	) * float(passer.attack_dir)
-	if forward_component > MatchConstants.PASS_FORWARD_TOLERANCE_PX:
+	if forward_component > MatchConstants.PASS_FORWARD_TOLERANCE_PX and not dev_allow_forward_pass:
 		accurate_target_px.x = (
 			origin_px.x
 			+ float(passer.attack_dir) * MatchConstants.PASS_FORWARD_TOLERANCE_PX
@@ -473,6 +493,7 @@ func _launch_pass(passer: RugbyPlayer, selection: Dictionary) -> bool:
 	)
 	if not ball.release_to(accurate_target_px, apex_m, duration_s):
 		return false
+	pass_launched.emit(passer, origin_px, accurate_target_px)
 	pass_receiver = receiver
 	pass_team_side = passer.team_side
 	set_controlled_player(receiver)
@@ -524,6 +545,8 @@ func request_pass(
 
 func _handle_kick_button(pressed: bool, event_tick: int) -> void:
 	if pressed:
+		if match_flow != null and match_flow.blocks_new_kick() and not kick_mode_a_aiming:
+			return
 		if pass_held or ball.carrier != controlled_player:
 			_emit_kick_status({
 				"state": "cancelled",
@@ -619,7 +642,7 @@ func _update_kick_aim() -> void:
 		float(simulation_tick - kick_started_tick)
 		/ MatchConstants.PLAYER_SIMULATION_HZ
 	)
-	var value: float = KickModel.meter_value(elapsed_s)
+	var value: float = KickModel.meter_value(elapsed_s, float(kicker.player_definition.kicking))
 	kick_intended_target_m = KickModel.target_for_direction(
 		kick_origin_m,
 		kick_aim_direction,
@@ -687,11 +710,12 @@ func _lock_meter_power(event_tick: int) -> void:
 	if not _is_standing_carrier(ball.carrier):
 		interrupt_kick()
 		return
+	var kicker: RugbyPlayer = ball.carrier
 	kick_locked_power = KickModel.meter_value(
 		float(maxi(event_tick - kick_started_tick, 0))
-		/ MatchConstants.PLAYER_SIMULATION_HZ
+		/ MatchConstants.PLAYER_SIMULATION_HZ,
+		float(kicker.player_definition.kicking)
 	)
-	var kicker: RugbyPlayer = ball.carrier
 	kick_mode_a_aiming = false
 	kick_origin_m = PitchModel.px_to_m(kicker.global_position)
 	kick_intended_target_m = KickModel.target_for_direction(
@@ -1146,6 +1170,11 @@ func _assign_ball_carrier(player: RugbyPlayer) -> void:
 	_update_camera_target()
 	if kick_camera_active:
 		_finish_active_kick()
+	ball_played.emit(player)
+
+# INF-05 fumbles reuse the loose-ball pickup cooldown (nobody gathers the spill on its first tick).
+func hold_pickup_cooldown() -> void:
+	_pickup_ready_tick = simulation_tick + MatchConstants.BALL_PICKUP_COOLDOWN_TICKS
 
 func _update_ball_zone() -> void:
 	if ball.state == MatchConstants.BALL_STATE_DEAD:
@@ -1422,7 +1451,9 @@ func _try_catch_kick() -> void:
 		-MatchConstants.KICK_SPILL_ANGLE_DEG,
 		MatchConstants.KICK_SPILL_ANGLE_DEG
 	)
-	var spill_velocity: Vector2 = AxisHelpers.m_to_px_dir(
+	# KICK_SPILL_SPEED_PX_S is already a screen speed (it was being scaled by px-per-metre
+	# again, which sent spilled kicks off at ~110 m/s).
+	var spill_velocity: Vector2 = AxisHelpers.px_velocity(
 		spill_direction_vector.normalized().rotated(deg_to_rad(spread_deg)),
 		MatchConstants.KICK_SPILL_SPEED_PX_S
 	)
@@ -1658,8 +1689,9 @@ func configure_kick_test(
 	other_team.attack_dir = -attack_sign
 	for player: RugbyPlayer in players:
 		player.attack_dir = attack_sign if player.team_side == user_team.side else -attack_sign
-		player.set_body_state(PlayerStates.IDLE)
 		player.is_injured = false
+		player.off_field = false
+		player.set_body_state(PlayerStates.IDLE)
 		player.velocity = Vector2.ZERO
 		player.set_move_command(Vector2.ZERO, 0.0)
 		var team_index: int = (
@@ -1736,8 +1768,9 @@ func configure_kick_scenario(fixture: Dictionary) -> bool:
 	opponent_team.attack_dir = -direction
 	for player: RugbyPlayer in players:
 		player.attack_dir = direction if player.team_side == kicker_team.side else -direction
-		player.set_body_state(PlayerStates.IDLE)
 		player.is_injured = false
+		player.off_field = false
+		player.set_body_state(PlayerStates.IDLE)
 		player.velocity = Vector2.ZERO
 		player.set_move_command(Vector2.ZERO, 0.0)
 		var team_index: int = (
@@ -1782,9 +1815,18 @@ func _primary_kicker(team: Team) -> RugbyPlayer:
 	if team == null or team.definition == null:
 		return null
 	for player: RugbyPlayer in team.players:
-		if player.player_definition.id == team.definition.primary_kicker_id:
+		if player.player_definition.id == team.definition.primary_kicker_id and not player.off_field and not player.is_injured:
 			return player
-	return team.players[9] if team.players.size() > 9 else null
+	# M7: the named kicker is off (substituted or injured): the 10, else the best kicker on.
+	var best: RugbyPlayer
+	for player: RugbyPlayer in team.players:
+		if player.off_field or player.is_injured:
+			continue
+		if player.player_definition.position_number == 10:
+			return player
+		if best == null or player.player_definition.kicking > best.player_definition.kicking:
+			best = player
+	return best
 
 func _kick_test_start_position(
 	context: KickContext.Value,

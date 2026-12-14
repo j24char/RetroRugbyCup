@@ -96,8 +96,10 @@ func test_art_06_idle_body_height_and_run_feet_row_stay_stable() -> void:
 						if y == frame_height - 1:
 							foot_found = true
 			assert_true(foot_found, "Frame %d:%d has a vertically shifted foot row" % [direction, column])
-			assert_gte(opaque_count, 100)
-			assert_lte(opaque_count, 700)
+			# Bounds scale with the painted body size (100-700 pixels for a 32 px body).
+			var area_scale: float = pow(MatchConstants.SPRITE_ART_BODY_PX / 32.0, 2.0)
+			assert_gte(opaque_count, int(100.0 * area_scale))
+			assert_lte(opaque_count, int(700.0 * area_scale))
 
 func _palette_index(image: Image, x: int, y: int) -> int:
 	return roundi(image.get_pixel(x, y).a * 255.0)

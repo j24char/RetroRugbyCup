@@ -26,10 +26,30 @@ func _draw() -> void:
 	if breakdown == null or not breakdown.active:
 		return
 	if layer_mode == LAYER_GROUND:
+		_draw_offside_lines(breakdown)
 		if debug_visible:
 			_draw_ground(breakdown)
 	else:
 		_draw_bar(breakdown)
+
+# INF-01: each team's ruck offside line, drawn faintly in its team colour during breakdowns.
+func _draw_offside_lines(breakdown: BreakdownSystem) -> void:
+	var referee: RefereeManager = controller.referee
+	if referee == null or not referee.enabled or referee.ruck_lines.is_empty():
+		return
+	var half_m: float = MatchConstants.RUCK_OFFSIDE_LINE_HALF_LENGTH_M
+	for team: String in ["home", "away"]:
+		if not referee.ruck_lines.has(team):
+			continue
+		var x_m: float = float(referee.ruck_lines[team])
+		var top: Vector2 = PitchModel.meters_to_px(Vector2(x_m, maxf(breakdown.model.bp_m.y - half_m, MatchConstants.TOP_TOUCHLINE_M)))
+		var bottom: Vector2 = PitchModel.meters_to_px(Vector2(x_m, minf(breakdown.model.bp_m.y + half_m, MatchConstants.BOTTOM_TOUCHLINE_M)))
+		var kit: Team = controller.home_team if team == "home" else controller.away_team
+		var color: Color = Color.WHITE
+		if kit != null and not kit.players.is_empty():
+			color = kit.players[0].shirt_primary.lightened(0.35)
+		color.a = MatchConstants.RUCK_OFFSIDE_LINE_ALPHA
+		draw_dashed_line(top, bottom, color, MatchConstants.PITCH_ART_PX, MatchConstants.PITCH_ART_PX * 4.0)
 
 func _draw_ground(breakdown: BreakdownSystem) -> void:
 	var model: BreakdownModel = breakdown.model

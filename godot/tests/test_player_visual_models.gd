@@ -19,16 +19,16 @@ func test_art_06_player_scale_and_derived_geometry_follow_every_preset() -> void
 		MatchConstants.PLAYER_BODY_HEIGHT_PX / MatchConstants.PLAYER_REFERENCE_HEIGHT_M,
 		0.001
 	)
-	assert_eq(MatchConstants.PLAYER_SPRITE_FEET_ANCHOR_X_ART_PX, 20.0)
-	assert_eq(MatchConstants.PLAYER_SPRITE_FEET_ANCHOR_Y_ART_PX, 40.0)
+	assert_eq(MatchConstants.PLAYER_SPRITE_FEET_ANCHOR_X_ART_PX, 25.0)
+	assert_eq(MatchConstants.PLAYER_SPRITE_FEET_ANCHOR_Y_ART_PX, 50.0)
 	for preset_index: int in range(MatchConstants.PLAYER_BODY_HEIGHT_PRESETS_PX.size()):
 		assert_true(PlayerScaleModel.set_preset(preset_index))
 		var height: float = MatchConstants.PLAYER_BODY_HEIGHT_PRESETS_PX[preset_index]
 		assert_almost_eq(PlayerScaleModel.active_display_scale(), MatchConstants.PLAYER_DISPLAY_SCALE_PRESETS[preset_index], 0.001)
 		var hitbox: Rect2 = PlayerScaleModel.hitbox_rect_px(height)
 		var art_scale: float = PlayerScaleModel.display_scale(height)
-		assert_almost_eq(hitbox.position.y, -25.0 * art_scale, 0.001, "top of the box is at the shoulders (art row 15)")
-		assert_almost_eq(hitbox.end.y, -8.0 * art_scale, 0.001, "bottom of the box is at the knees (art row 32)")
+		assert_almost_eq(hitbox.position.y, -25.0 * art_scale, 0.001, "top of the box is at the shoulders (art row 25)")
+		assert_almost_eq(hitbox.end.y, -8.0 * art_scale, 0.001, "bottom of the box is at the knees (art row 42)")
 		assert_almost_eq(hitbox.size.x, 16.0 * art_scale, 0.001, "box is the torso width")
 		assert_lt(hitbox.size.y, height, "the hitbox is smaller than the visible body")
 		assert_almost_eq(PlayerScaleModel.shadow_size_px(height).x, height, 0.001)

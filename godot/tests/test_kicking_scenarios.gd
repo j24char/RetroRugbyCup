@@ -93,7 +93,7 @@ func test_kik_20_to_23_mode_a_aims_locks_and_launches_at_contact() -> void:
 	assert_false(controller.kick_mode_a_aiming)
 	assert_almost_eq(
 		float(controller.kick_pending_launch["power"]),
-		KickModel.meter_value(0.5),
+		KickModel.meter_value(0.5, float(kicker.player_definition.kicking)),
 		0.0001
 	)
 	controller._execute_pending_kick()

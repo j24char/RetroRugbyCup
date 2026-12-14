@@ -13,8 +13,8 @@ func test_fld_02_03_04_constants_match_m1_design_values() -> void:
 
 func test_fld_10_11_14_marking_list_is_exactly_the_prd_set() -> void:
     var expected_ids: Array[String] = [
-        "dead_ball_left", "try_left", "22_left", "10_left", "halfway",
-        "10_right", "22_right", "try_right", "dead_ball_right",
+        "dead_ball_left", "try_left", "5_left", "22_left", "10_left", "halfway",
+        "10_right", "22_right", "5_right", "try_right", "dead_ball_right",
         "touch_top", "touch_bottom", "5_top", "15_top", "15_bottom", "5_bottom"
     ]
     var lines: Array[Dictionary] = PitchModel.markings()
@@ -29,23 +29,27 @@ func test_fld_10_11_14_markings_have_correct_solid_and_dashed_styles() -> void:
         "dead_ball_left", "try_left", "22_left", "halfway", "22_right",
         "try_right", "dead_ball_right", "touch_top", "touch_bottom"
     ]
-    var dashed_ids: Array[String] = [
-        "10_left", "10_right", "5_top", "15_top", "15_bottom", "5_bottom"
-    ]
+    var dashed_ids: Array[String] = ["10_left", "10_right", "5_top", "5_bottom"]
+    var broken_ids: Array[String] = ["5_left", "5_right", "15_top", "15_bottom"]
     for line: Dictionary in PitchModel.markings():
         if line["id"] in solid_ids:
             assert_eq(line["style"], PitchModel.STYLE_SOLID, line["id"])
+            var segments: Array[Dictionary] = PitchModel.segments_for_line(line)
+            assert_eq(segments.size(), 1, "%s is one unbroken line" % line["id"])
+            assert_almost_eq(segments[0]["start_m"].distance_to(segments[0]["end_m"]), line["start_m"].distance_to(line["end_m"]), 0.001)
         elif line["id"] in dashed_ids:
             assert_eq(line["style"], PitchModel.STYLE_DASHED, line["id"])
+        elif line["id"] in broken_ids:
+            assert_eq(line["style"], PitchModel.STYLE_BROKEN, line["id"])
         else:
             fail_test("Unexpected marking id: " + line["id"])
 
 
 func test_fld_03_04_05_marking_x_positions_follow_meter_conversion() -> void:
     var expected_x: Dictionary = {
-        "dead_ball_left": -10.0, "try_left": 0.0, "22_left": 22.0,
+        "dead_ball_left": -10.0, "try_left": 0.0, "5_left": 5.0, "22_left": 22.0,
         "10_left": 40.0, "halfway": 50.0, "10_right": 60.0,
-        "22_right": 78.0, "try_right": 100.0, "dead_ball_right": 110.0
+        "22_right": 78.0, "5_right": 95.0, "try_right": 100.0, "dead_ball_right": 110.0
     }
     for line: Dictionary in PitchModel.markings():
         if expected_x.has(line["id"]):
@@ -71,20 +75,70 @@ func test_fld_02_04_05_marking_y_positions_follow_meter_conversion() -> void:
             assert_almost_eq(line["start_px"].y, y_m * MatchConstants.PX_PER_METER_Y, 0.001, line["id"])
 
 
+# Consecutive dashes in one dashed range: dash length and gap from the constants.
+func _assert_dash_rhythm(segments: Array[Dictionary], dash_m: float, gap_m: float, label: String) -> int:
+    var checked: int = 0
+    for index: int in range(segments.size() - 1):
+        var current: Dictionary = segments[index]
+        var next: Dictionary = segments[index + 1]
+        var gap: float = (current["end_m"] as Vector2).distance_to(next["start_m"])
+        if gap > gap_m + 0.01:
+            continue  # the next dashed range
+        assert_almost_eq(gap, gap_m, 0.001, label)
+        assert_almost_eq((current["start_m"] as Vector2).distance_to(current["end_m"]), dash_m, 0.001, label)
+        checked += 1
+    return checked
+
+
 func test_fld_11_dash_segments_obey_length_and_gap_constants() -> void:
-    var vertical: Array[Dictionary] = PitchModel.dash_segments_for_line(_marking("10_left"))
-    var horizontal: Array[Dictionary] = PitchModel.dash_segments_for_line(_marking("5_top"))
-    assert_eq(vertical.size(), 35)
-    assert_eq(horizontal.size(), 50)
-    for segments: Array[Dictionary] in [vertical, horizontal]:
-        for index: int in range(segments.size() - 1):
-            var current: Dictionary = segments[index]
-            var next: Dictionary = segments[index + 1]
-            var current_end: Vector2 = current["end_m"]
-            var next_start: Vector2 = next["start_m"]
-            var actual_gap: float = current_end.distance_to(next_start)
-            assert_almost_eq(actual_gap, MatchConstants.DASH_GAP_M, 0.001)
-            assert_almost_eq(current["start_m"].distance_to(current_end), MatchConstants.DASH_LENGTH_M, 0.001)
+    var ten: Array[Dictionary] = PitchModel.dash_segments_for_line(_marking("10_left"))
+    var five_touch: Array[Dictionary] = PitchModel.dash_segments_for_line(_marking("5_top"))
+    assert_gt(_assert_dash_rhythm(ten, MatchConstants.DASH_LENGTH_M, MatchConstants.DASH_GAP_M, "10 m line"), 5)
+    assert_gt(_assert_dash_rhythm(five_touch, MatchConstants.DASH_ALONG_LENGTH_M, MatchConstants.DASH_ALONG_GAP_M, "5 m line"), 20)
+    # The 10 m line runs touch to touch: dashes in the middle, solid where it crosses the
+    # 5 m and 15 m lines.
+    var ten_segments: Array[Dictionary] = PitchModel.segments_for_line(_marking("10_left"))
+    for y: float in [MatchConstants.LINE_5_TOP_M, MatchConstants.LINE_15_TOP_M, MatchConstants.LINE_15_BOTTOM_M, MatchConstants.LINE_5_BOTTOM_M]:
+        assert_true(_covered(ten_segments, y, PitchModel.PIECE_SOLID), "10 m line crosses y = %.0f with a solid piece" % y)
+    assert_true(_covered(ten_segments, MatchConstants.GOAL_POST_CENTER_Y_M, PitchModel.PIECE_DASHED), "dashed in the middle")
+    # The 5 m-from-touch lines: dashed from the 5 m line past the 10 m line, a piece across
+    # halfway, nothing in between.
+    var five_segments: Array[Dictionary] = PitchModel.segments_for_line(_marking("5_top"))
+    assert_true(_covered(five_segments, MatchConstants.HALFWAY_LINE_M, PitchModel.PIECE_SOLID))
+    assert_false(_covered(five_segments, 45.0, ""), "no line between the 10 m line and halfway")
+    assert_false(_covered(five_segments, 2.0, ""), "nothing between the try line and the 5 m line")
+
+
+func test_fld_11_five_metre_and_fifteen_metre_pieces() -> void:
+    # 5 m lines (from the goal line): only pieces at the 5 m / 15 m lines and opposite the posts.
+    var five: Array[Dictionary] = PitchModel.segments_for_line(_marking("5_left"))
+    for y: float in [5.0, 15.0, 35.0, 55.0, 65.0]:
+        assert_true(_covered(five, y, PitchModel.PIECE_SOLID), "5 m line has a piece at y = %.0f" % y)
+    for y: float in [10.0, 25.0, 45.0, 60.0]:
+        assert_false(_covered(five, y, ""), "5 m line is clear at y = %.0f" % y)
+    # 15 m lines: only short hash marks across the 5 m, 22 m, 10 m and halfway lines.
+    var hashes: Array[Dictionary] = PitchModel.segments_for_line(_marking("15_top"))
+    assert_eq(hashes.size(), 7)
+    for x: float in [22.0, 40.0, 50.0, 60.0, 78.0]:
+        assert_true(_covered(hashes, x, PitchModel.PIECE_SOLID), "hash across x = %.0f" % x)
+    for x: float in [5.0, 95.0]:
+        assert_true(_covered(hashes, x, PitchModel.PIECE_SOLID), "hash from the 5 m line at x = %.0f" % x)
+    for x: float in [2.0, 15.0, 30.0, 70.0, 98.0]:
+        assert_false(_covered(hashes, x, ""), "no 15 m line at x = %.0f" % x)
+    for segment: Dictionary in hashes:
+        assert_lte((segment["start_m"] as Vector2).distance_to(segment["end_m"]), 2.0 * MatchConstants.MARK_HASH_HALF_M + 0.001)
+
+
+func _covered(segments: Array[Dictionary], along_m: float, kind: String) -> bool:
+    for segment: Dictionary in segments:
+        var start_m: Vector2 = segment["start_m"]
+        var end_m: Vector2 = segment["end_m"]
+        var horizontal: bool = is_equal_approx(start_m.y, end_m.y)
+        var from_m: float = start_m.x if horizontal else start_m.y
+        var to_m: float = end_m.x if horizontal else end_m.y
+        if along_m >= from_m - 0.001 and along_m <= to_m + 0.001 and (kind.is_empty() or segment["kind"] == kind):
+            return true
+    return false
 
 
 func test_fld_12_goal_posts_match_prd_geometry() -> void:
@@ -97,19 +151,25 @@ func test_fld_12_goal_posts_match_prd_geometry() -> void:
         assert_almost_eq(post["upright_y_m"][1] - post["upright_y_m"][0], 5.6, 0.001)
         assert_almost_eq(post["crossbar_height_m"], MatchConstants.GOAL_POST_CROSSBAR_HEIGHT_M, 0.001)
         assert_almost_eq(post["upright_height_m"], MatchConstants.GOAL_POST_UPRIGHT_HEIGHT_M, 0.001)
-        var base_x: float = AxisHelpers.m_to_px_x(post["try_line_m"])
-        var crossbar_delta: float = absf(float(post["crossbar_x_px"]) - base_x)
-        var upright_delta: float = absf(float(post["upright_top_x_px"]) - base_x)
-        assert_almost_eq(
-            crossbar_delta,
-            MatchConstants.GOAL_POST_CROSSBAR_HEIGHT_M * MatchConstants.PX_PER_METER_Z,
-            0.001
-        )
-        assert_almost_eq(
-            upright_delta,
-            MatchConstants.GOAL_POST_UPRIGHT_HEIGHT_M * MatchConstants.PX_PER_METER_Z,
-            0.001
-        )
+        var bases: PackedVector2Array = post["upright_px"]
+        var tops: PackedVector2Array = post["upright_top_px"]
+        var crossbar: PackedVector2Array = post["crossbar_px"]
+        var up: Vector2 = post["height_vector_px"]
+        var outward: float = -1.0 if post["side"] == "left" else 1.0
+        assert_almost_eq(up.length(), MatchConstants.PX_PER_METER_Z, 0.001, "1 m of height is PX_PER_METER_Z on screen")
+        for index: int in range(2):
+            assert_almost_eq(bases[index].x, AxisHelpers.m_to_px_x(post["try_line_m"]), 0.001, "uprights stand on the try line")
+            assert_lt(tops[index].y, bases[index].y, "uprights rise up the screen")
+            var rise: Vector2 = tops[index] - bases[index]
+            assert_gte(rise.x * outward, 0.0, "uprights never lean into the field")
+            assert_lt(absf(rise.x), absf(rise.y) * 0.1, "uprights stand close to vertical")
+            var shadow: Vector2 = (post["shadow_end_px"] as PackedVector2Array)[index] - bases[index]
+            assert_gt(shadow.x * outward, 0.0, "the shadow falls out across the in-goal")
+            assert_almost_eq(rad_to_deg(absf(shadow.angle_to(Vector2.UP))), MatchConstants.GOAL_POST_SHADOW_ANGLE_DEG, 0.01, "shadow at an angle")
+            assert_almost_eq(tops[index].distance_to(bases[index]), MatchConstants.GOAL_POST_UPRIGHT_HEIGHT_M * MatchConstants.PX_PER_METER_Z, 0.001)
+            assert_almost_eq(crossbar[index].distance_to(bases[index]), MatchConstants.GOAL_POST_CROSSBAR_HEIGHT_M * MatchConstants.PX_PER_METER_Z, 0.001)
+        assert_almost_eq(crossbar[0].x, crossbar[1].x, 0.001, "the crossbar joins the uprights at the same height")
+        assert_gt(MatchConstants.GOAL_POST_UPRIGHT_HEIGHT_M, MatchConstants.GOAL_POST_CROSSBAR_HEIGHT_M)
     assert_almost_eq(posts[0]["try_line_m"], 0.0, 0.001)
     assert_almost_eq(posts[1]["try_line_m"], 100.0, 0.001)
 

@@ -82,6 +82,24 @@ func start_rolling(
 	rolling_stop_speed_px_s = maxf(stop_speed_px_s, 0.0)
 	stage = Stage.ROLLING
 
+# KIK-04: after touching the ground the ball never runs on faster than
+# BALL_LANDING_MAX_SPEED_MPS (measured in metres, so passes across the pitch are capped too).
+static func clamp_ground_speed(velocity_px: Vector2) -> Vector2:
+	var velocity_m: Vector2 = Vector2(velocity_px.x / MatchConstants.PX_PER_METER_X, velocity_px.y / MatchConstants.PX_PER_METER_Y)
+	var speed_m: float = velocity_m.length()
+	if speed_m <= MatchConstants.BALL_LANDING_MAX_SPEED_MPS:
+		return velocity_px
+	return velocity_px * (MatchConstants.BALL_LANDING_MAX_SPEED_MPS / speed_m)
+
+# Current speed over the ground in px/s (0 when stopped).
+func ground_speed_px_s() -> float:
+	match stage:
+		Stage.FLIGHT:
+			return (target_px - origin_px).length() / maxf(duration_s, 0.001)
+		Stage.BOUNCING, Stage.ROLLING:
+			return velocity_px_s.length()
+	return 0.0
+
 func flight_progress() -> float:
 	if duration_s <= 0.0:
 		return 0.0
@@ -120,7 +138,7 @@ func step(delta: float) -> Array[String]:
 					bounce_index = 0
 					bounce_elapsed_s = 0.0
 					bounce_height_m = apex_height_m * bounce_height_decay
-					velocity_px_s = (
+					velocity_px_s = clamp_ground_speed(
 						(target_px - origin_px) / duration_s
 						* MatchConstants.BALL_BOUNCE_SPEED_DECAY
 					)

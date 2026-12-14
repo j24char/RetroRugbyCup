@@ -3,6 +3,8 @@ extends RefCounted
 
 # M5 match flow (PRD 7.1-7.8): kickoffs, drop-outs, touch and lineouts, tries, conversions,
 # drop goals, the running clock, half/full time, extra time and the conversion shootout.
+# M6 (PRD 7.12-7.14): the RefereeManager's whistles become penalties (menu: kick at goal, kick
+# for touch, tap, scrum), marks and free kicks, and real scrums (SCM-01..05).
 # It shares MatchController's MatchStateMachine with the M4 TackleBreakdownFlow and only runs
 # when `enabled` (Play match, match-flow fixtures and the soak). Dev test modes leave it off.
 
@@ -11,6 +13,16 @@ signal half_time_reached(payload: Dictionary)
 signal full_time_reached(result: Dictionary)
 signal banner_requested(text: String)
 signal lineout_resolved(throwing_team: String, won: bool)
+# M6: persistent HUD status (ADVANTAGE), the user's penalty/free-kick menu, and the referee's
+# whistle signal (kind, mark, team awarded).
+signal status_changed(text: String)
+signal options_requested(options: Array, labels: Array, is_free_kick: bool)
+signal options_closed
+signal referee_signal(kind: String, mark_m: Vector2, team: String)
+# M7 SUB-01..03: the substitutions menu (required = a Match Injury must be replaced).
+signal sub_menu_requested(team: String, required: bool)
+signal sub_menu_closed
+signal substitution_made(info: Dictionary)
 
 const SM := preload("res://scripts/match/match_state_machine.gd")
 
@@ -42,11 +54,64 @@ var lineout_hold_start_tick: int = -1
 var last_event: String = ""
 var auto_kick_user_set_pieces: bool = false
 var period_end_requested: bool = false
+var referee: RefereeManager
+# Penalty / free-kick kick for touch in flight: {} or {team, is_penalty}. Cleared when anyone
+# plays the ball or it lands (TCH-02: only a penalty kick directly into touch keeps the throw).
+var territory_kick: Dictionary = {}
+# SCM-05 / TCH-07 set-piece counts (the full TeamMatchStats arrive with M8).
+var set_piece_stats: Dictionary = {}
+# Fixtures may force the next scrum's result (1 = feed wins, 0 = feed loses, -1 = roll).
+var force_scrum_result: int = -1
+# Dev/fixture introspection: the last penalty/free-kick options offered and the choice made.
+var last_options: Array = []
+var last_choice: String = ""
+# M7: AI for every non-user player, collision injuries and the squad (subs, fatigue, minutes).
+var ai: MatchAI
+var injuries: InjurySystem
+var squad: SquadManager
+# M8: per-player and team statistics (PRD 12).
+var stats: StatsTracker
+var subs_enabled: bool = false
+var sub_menu_open: bool = false
+var sub_menu_required: bool = false
+# Stoppages where injuries are dealt with and the tactical (subs) menu may open (SUB-02).
+const STOPPAGE_STATES: Array[String] = [
+	SM.BALL_IN_TOUCH, SM.PENALTY_AWARDED, SM.SCRUM_SETUP, SM.MARK_CALLED, SM.DROP_OUT_SETUP,
+	SM.HALF_TIME, SM.PRE_KICKOFF_SETUP
+]
 
 func configure(match_controller: MatchController) -> void:
 	controller = match_controller
 	controller.kick_resolved.connect(_on_kick_resolved)
 	controller.flow.breakdown.ruck_resolved.connect(_on_ruck_resolved)
+	referee = RefereeManager.new()
+	referee.configure(controller)
+	controller.referee = referee
+	referee.whistle_blown.connect(_on_whistle)
+	referee.advantage_started.connect(func(info: Dictionary) -> void:
+		banner_requested.emit(RefereeModel.banner_for(str(info["infraction"])))
+		status_changed.emit("ADVANTAGE %s" % str(info["team"]).to_upper())
+		_log("advantage to %s: %s by %s" % [str(info["team"]), str(info["infraction"]), str(info["offending"])])
+	)
+	referee.advantage_over.connect(func(info: Dictionary) -> void:
+		status_changed.emit("")
+		banner_requested.emit("ADVANTAGE OVER")
+		_log("advantage over (%s)" % str(info.get("reason", "")))
+	)
+	referee.mark_requested.connect(_on_mark_requested)
+	controller.ball_played.connect(func(_player: RugbyPlayer) -> void: territory_kick.clear())
+	ai = MatchAI.new()
+	ai.configure(controller)
+	injuries = InjurySystem.new()
+	injuries.configure(controller)
+	injuries.injury_occurred.connect(_on_injury)
+	squad = SquadManager.new()
+	squad.configure(controller)
+	stats = StatsTracker.new()
+	stats.configure(controller, self)
+	lineout_resolved.connect(func(throwing_team: String, won: bool) -> void:
+		_count_set_piece(throwing_team, "lineoutsWon" if won else "lineoutsLost")
+	)
 
 func sm() -> MatchStateMachine:
 	return controller.flow.state_machine
@@ -68,13 +133,42 @@ func start_match(payload: Dictionary) -> void:
 	last_touch_team = ""
 	period_end_requested = false
 	pending.clear()
+	territory_kick.clear()
+	force_scrum_result = -1
+	set_piece_stats = {}
+	for team: String in ["home", "away"]:
+		set_piece_stats[team] = {"scrumsWon": 0, "scrumsLost": 0, "lineoutsWon": 0, "lineoutsLost": 0}
 	controller.flow.reset(tick_now())
 	sm().reset_to(SM.BOOT, tick_now())
 	controller.flow.user_control_enabled = true
+	var difficulty: String = str(payload.get("difficulty", controller.match_payload.get("difficulty", "normal") if controller.match_payload != null else "normal"))
+	referee.start(int(controller.rng.seed), difficulty)
+	# M7: a real match (Play match, the AI soak) runs the AI, injuries and subs; fixtures turn
+	# them on explicitly. FAT-03: exhibition matches start at full stamina.
+	var world_cup: bool = str(payload.get("mode", "exhibition")) == "world_cup"
+	subs_enabled = bool(payload.get("subs", true))
+	sub_menu_open = false
+	sub_menu_required = false
+	squad.start(world_cup)
+	stats.start()
+	if bool(payload.get("ai", true)):
+		ai.start(int(controller.rng.seed), difficulty)
+	else:
+		ai.stop()
+	if bool(payload.get("injuries", true)):
+		injuries.start(int(controller.rng.seed), world_cup)
+	else:
+		injuries.stop()
+	status_changed.emit("")
 
 func stop() -> void:
 	enabled = false
 	controller.set_piece_ball_lock = false
+	referee.stop()
+	ai.stop()
+	injuries.stop()
+	stats.enabled = false
+	sub_menu_open = false
 
 func user_team() -> String:
 	return controller.user_team
@@ -90,7 +184,7 @@ func attack_dir_of(team: String) -> int:
 
 func player_by_number(team: String, number: int) -> RugbyPlayer:
 	for player: RugbyPlayer in team_node(team).players:
-		if player.player_definition.position_number == number:
+		if player.player_definition.position_number == number and not player.off_field:
 			return player
 	return null
 
@@ -102,7 +196,16 @@ func primary_kicker(team: String) -> RugbyPlayer:
 func step(tick: int) -> void:
 	if not enabled or controller.players.is_empty():
 		return
+	if sub_menu_open:
+		# SUB-02: the match is paused while the user picks substitutions.
+		for player: RugbyPlayer in controller.players:
+			player.set_move_command(Vector2.ZERO, 0.0)
+		return
 	clock.tick()
+	# Minutes count playing time only (not the overrun after the clock reaches zero).
+	if not clock.is_paused() and not clock.expired():
+		squad.tick()
+	stats.step(tick)
 	if controller.ball.state == MatchConstants.BALL_STATE_CARRIED and controller.ball.carrier != null:
 		last_touch_team = controller.ball.carrier.team_side
 	if _is_dead_ball_state():
@@ -131,7 +234,21 @@ func step(tick: int) -> void:
 		SM.DROP_GOAL_SCORED:
 			_count_down(func() -> void: _after_score_restart(str(pending.get("scoring_team", "home"))))
 		SM.SCRUM_SETUP:
-			_count_down(func() -> void: _resolve_scrum_stub())
+			_step_scrum_setup(tick)
+		SM.SCRUM_RESOLUTION:
+			_step_scrum_resolution(tick)
+		SM.PENALTY_AWARDED:
+			_count_down(func() -> void: _open_options(false))
+		SM.MARK_CALLED:
+			_count_down(func() -> void: _open_options(true))
+		SM.PENALTY_OPTIONS, SM.FREE_KICK_OPTIONS:
+			_step_options(tick)
+		SM.KICK_AT_GOAL:
+			_step_goal_kick(tick)
+		SM.KICK_TERRITORY:
+			_step_territory_kick(tick)
+		SM.TAP:
+			_step_tap(tick)
 		SM.HALF_TIME:
 			_count_down(func() -> void: _after_half_time())
 		SM.FULL_TIME:
@@ -154,7 +271,17 @@ func _is_dead_ball_state() -> bool:
 	return not (sm().is_live_play() or sm().state == SM.KICKOFF_IN_FLIGHT)
 
 func _is_setup_state() -> bool:
-	return sm().state in [SM.PRE_KICKOFF_SETUP, SM.DROP_OUT_SETUP, SM.LINEOUT_SETUP]
+	return sm().state in [SM.PRE_KICKOFF_SETUP, SM.DROP_OUT_SETUP, SM.LINEOUT_SETUP, SM.SCRUM_SETUP]
+
+# M6: while the flow owns a set piece, the user's PASS / contextual input must not start open
+# play (the lineout throw has its own PASS path, checked first by the controller).
+func blocks_play_input() -> bool:
+	return enabled and _is_dead_ball_state()
+
+# A new kick may only be started by the user in a penalty / free-kick kick for touch; placed
+# kicks (kickoffs, goal kicks) are started by the flow itself.
+func blocks_new_kick() -> bool:
+	return enabled and _is_dead_ball_state() and sm().state != SM.KICK_TERRITORY
 
 func _count_down(done: Callable) -> void:
 	timer_ticks -= 1
@@ -165,7 +292,101 @@ func _transition(state: String, sub_state: String = "") -> bool:
 	var ok: bool = sm().transition(state, tick_now(), sub_state)
 	if not ok:
 		push_error("PRD-7.3: rejected transition %s -> %s" % [sm().state, state])
+		return ok
+	# Any dead ball ends the current phase for the referee (advantage, chase, mark window).
+	if not (sm().is_live_play() or state == SM.KICKOFF_IN_FLIGHT):
+		if referee.has_advantage():
+			status_changed.emit("")
+		referee.reset_play()
+	if STOPPAGE_STATES.has(state):
+		_on_stoppage()
 	return ok
+
+# ---- M7 injuries and substitutions (INJ-04/05, SUB-01..03) --------------------------------
+
+func _on_injury(info: Dictionary) -> void:
+	var player: RugbyPlayer = info["player"]
+	if str(info["result"]) == InjurySystem.RESULT_MATCH:
+		banner_requested.emit("INJURY")
+		_log("match injury: %s (%s)" % [player.player_definition.player_name, str(info["team"])])
+	else:
+		_log("minor knock: %s (%s)" % [player.player_definition.player_name, str(info["team"])])
+
+func is_cpu_team(team: String) -> bool:
+	return team != user_team() or not controller.flow.user_control_enabled
+
+func is_stoppage() -> bool:
+	return STOPPAGE_STATES.has(sm().state)
+
+# At each whistle: CPU teams replace injured (and, with the AI on, tired) players; a user team
+# with an injured player gets the required substitutions menu (or plays short with no reserves).
+func _on_stoppage() -> void:
+	if not enabled or not subs_enabled or sub_menu_open:
+		return
+	for team: String in ["home", "away"]:
+		var injured: Array = (injuries.pending[team] as Array).duplicate()
+		if is_cpu_team(team):
+			for change: Dictionary in squad.replace_injured(team, injured):
+				_announce_sub(team, change, "injury")
+			(injuries.pending[team] as Array).clear()
+			if ai.enabled:
+				for change: Dictionary in squad.cpu_tactical_subs(team):
+					_announce_sub(team, change, "tactical")
+		elif not injured.is_empty():
+			if squad.can_substitute(team):
+				_open_sub_menu(true)
+			else:
+				for change: Dictionary in squad.replace_injured(team, injured):
+					_announce_sub(team, change, "injury")
+				(injuries.pending[team] as Array).clear()
+
+func _announce_sub(team: String, change: Dictionary, reason: String) -> void:
+	var info: Dictionary = change.duplicate()
+	info["team"] = team
+	info["reason"] = reason
+	substitution_made.emit(info)
+	_log("%s %s sub: %s off, %s on" % [team, reason, str(change["off"]), str(change["on"]) if not str(change["on"]).is_empty() else "nobody (playing short)"])
+
+func can_open_tactical() -> bool:
+	return enabled and subs_enabled and not sub_menu_open and controller.flow.user_control_enabled and user_team() != "none" and is_stoppage() and squad.can_substitute(user_team())
+
+func open_tactical_menu() -> bool:
+	if not can_open_tactical():
+		return false
+	_open_sub_menu(false)
+	return true
+
+func _open_sub_menu(required: bool) -> void:
+	sub_menu_open = true
+	sub_menu_required = required
+	clock.pause("sub_menu")
+	controller.input_source.pending_events.clear()
+	sub_menu_requested.emit(user_team(), required)
+
+# The user's substitution: an on-field player of the user team for one of its reserves.
+func make_substitution(player: RugbyPlayer, reserve: PlayerDefinition) -> bool:
+	if not sub_menu_open or player == null or player.team_side != user_team() or player.off_field:
+		return false
+	var outgoing: String = player.player_definition.id
+	var reason: String = "injury" if player.is_injured else "tactical"
+	if not squad.substitute(player, reserve, reason):
+		return false
+	injuries.clear_pending(player)
+	_announce_sub(user_team(), {"off": outgoing, "on": reserve.id}, reason)
+	return true
+
+# Done. An injured player left on (none chosen) is replaced automatically: INJ-04 forces it.
+func close_sub_menu() -> void:
+	if not sub_menu_open:
+		return
+	var team: String = user_team()
+	for change: Dictionary in squad.replace_injured(team, (injuries.pending[team] as Array).duplicate()):
+		_announce_sub(team, change, "injury")
+	(injuries.pending[team] as Array).clear()
+	sub_menu_open = false
+	sub_menu_required = false
+	clock.resume("sub_menu")
+	sub_menu_closed.emit()
 
 func _log(text: String) -> void:
 	last_event = "[%d] %s" % [tick_now(), text]
@@ -192,6 +413,8 @@ func _prepare_set_piece() -> void:
 
 func _set_targets(team: String, positions: Dictionary) -> void:
 	for player: RugbyPlayer in team_node(team).players:
+		if player.off_field:
+			continue
 		var number: int = player.player_definition.position_number
 		if positions.has(number):
 			setup_targets[player] = PitchModel.meters_to_px(positions[number])
@@ -315,9 +538,11 @@ func _on_kick_resolved(result: KickResult) -> void:
 				clock.running = true
 				pending["result"] = result
 				_transition(SM.KICKOFF_IN_FLIGHT, str(pending["restart"]))
-		SM.CONVERSION, SM.SHOOTOUT:
+		SM.CONVERSION, SM.SHOOTOUT, SM.KICK_AT_GOAL:
 			pending["result"] = result
 			pending["kick_launched"] = true
+		SM.KICK_TERRITORY:
+			_on_territory_kick_launched(result)
 		SM.OPEN_PLAY:
 			if result.context == KickContext.Value.DROP_GOAL and result.through_posts:
 				pending["drop_goal"] = {"team": result.kicker.team_side, "result": result}
@@ -370,10 +595,25 @@ func in_goal_owner(ball_m: Vector2) -> String:
 
 # ---- live play (OPEN_PLAY / TACKLE_RESOLUTION / BREAKDOWN) --------------------------------
 
-func _step_live(_tick: int) -> void:
+func _step_live(tick: int) -> void:
 	var ball: Ball = controller.ball
+	referee.step(tick)
+	if not sm().is_live_play():
+		return
+	if injuries.enabled:
+		injuries.step(tick)
+		if sm().state == SM.OPEN_PLAY:
+			injuries.settle_injured()
+		var controlled: RugbyPlayer = controller.controlled_player
+		if controller.flow.user_control_enabled and controlled != null and controlled.is_injured:
+			controller.switch_to_nearest_ball_teammate()
+	if referee.pending_cpu_mark != null and sm().state == SM.OPEN_PLAY and ball.carrier == referee.pending_cpu_mark:
+		referee.call_mark(referee.pending_cpu_mark)
+		return
 	var ball_m: Vector2 = PitchModel.px_to_m(ball.global_position)
 	var carrier: RugbyPlayer = ball.carrier if ball.state == MatchConstants.BALL_STATE_CARRIED else null
+	if not territory_kick.is_empty() and not (ball.state == MatchConstants.BALL_STATE_IN_FLIGHT and ball.flight.stage == BallFlight.Stage.FLIGHT):
+		territory_kick.clear()
 	if pending.has("drop_goal"):
 		var info: Dictionary = pending["drop_goal"]
 		var crossed: bool = ball.flight.stage != BallFlight.Stage.FLIGHT or _beyond_try_line(ball_m, str(info["team"]))
@@ -384,6 +624,8 @@ func _step_live(_tick: int) -> void:
 	if carrier != null:
 		var carrier_m: Vector2 = carrier.position_m()
 		if PitchModel.is_in_touch(carrier_m):
+			if referee.resolve_dead_ball("touch", "", carrier_m):
+				return
 			_award_touch(other(carrier.team_side), carrier_m, "carrier in touch")
 			return
 		if sm().state == SM.OPEN_PLAY and carrier.can_handle_ball() and _beyond_try_line(carrier_m, carrier.team_side):
@@ -394,12 +636,22 @@ func _step_live(_tick: int) -> void:
 		return
 	if PitchModel.is_in_touch(ball_m) and ball.state != MatchConstants.BALL_STATE_DEAD:
 		var thrower: String = other(last_touch_team) if not last_touch_team.is_empty() else "home"
-		_award_touch(thrower, ball_m, "ball in touch")
+		var reason: String = "ball in touch"
+		var on_full: bool = not territory_kick.is_empty() and ball.state == MatchConstants.BALL_STATE_IN_FLIGHT and ball.flight.stage == BallFlight.Stage.FLIGHT
+		if on_full and bool(territory_kick["is_penalty"]):
+			# TCH-02: a penalty kicked directly into touch keeps the throw.
+			thrower = str(territory_kick["team"])
+			reason = "penalty kicked to touch"
+		if referee.resolve_dead_ball("touch", last_touch_team, ball_m):
+			return
+		_award_touch(thrower, ball_m, reason)
 		return
 	if _ball_dead_in_goal(ball, ball_m):
+		if referee.resolve_dead_ball("dead", last_touch_team, ball_m):
+			return
 		var owner: String = in_goal_owner(ball_m)
 		if last_touch_team == owner:
-			# Made dead in-goal by the defending team itself: 5 m scrum to the attackers (M6 stub).
+			# Made dead in-goal by the defending team itself: 5 m scrum to the attackers.
 			var five_m_x: float = (MatchConstants.LEFT_TRY_LINE_M + 5.0) if ball_m.x <= 0.0 else (MatchConstants.RIGHT_TRY_LINE_M - 5.0)
 			_award_scrum(other(owner), Vector2(five_m_x, MatchConstants.GOAL_POST_CENTER_Y_M), "ball made dead in own in-goal")
 		else:
@@ -571,32 +823,389 @@ func _step_lineout_flight(_tick: int) -> void:
 	pending.clear()
 	_transition(SM.OPEN_PLAY, "after_lineout")
 
-# ---- scrum stub (KO-04, own in-goal) -------------------------------------------------------
+# ---- scrums (SCM-01..05, FRM-04) -----------------------------------------------------------
 
-func _award_scrum(team: String, mark_m: Vector2, reason: String) -> void:
+func _award_scrum(team: String, mark_m: Vector2, reason: String, whistle_pause: bool = true) -> void:
 	controller._finish_active_kick()
 	controller.flow.tackle_system.reset()
 	controller.flow.breakdown.reset()
 	controller.set_piece_ball_lock = true
-	pending = {"scrum_team": team, "mark": mark_m, "reason": reason}
-	timer_ticks = SimTicks.from_seconds(MatchConstants.SCRUM_STUB_PAUSE_S)
+	setup_targets.clear()
+	var mark: Vector2 = RefereeModel.scrum_mark(mark_m)
+	controller.ball.reset_for_match(PitchModel.meters_to_px(mark))
+	pending = {"kind": "scrum", "scrum_team": team, "mark": mark, "reason": reason, "laid_out": false}
+	timer_ticks = SimTicks.from_seconds(MatchConstants.WHISTLE_PAUSE_S) if whistle_pause else 1
 	_transition(SM.SCRUM_SETUP, reason)
 	banner_requested.emit("SCRUM")
-	_log("scrum (M6 stub) to %s: %s" % [team, reason])
+	referee_signal.emit("scrum", mark, team)
+	_log("scrum to %s at (%.1f, %.1f): %s" % [team, mark.x, mark.y, reason])
 
-func _resolve_scrum_stub() -> void:
-	if clock.expired():
-		_end_period()
+func _layout_scrum(team: String, mark: Vector2) -> void:
+	var y_sign: float = 1.0 if mark.y >= MatchConstants.GOAL_POST_CENTER_Y_M else -1.0
+	setup_targets.clear()
+	setup_ticks = 0
+	_set_targets(team, _formation("scrum_feeding.json", team, mark, y_sign))
+	_set_targets(other(team), _formation("scrum_defending.json", other(team), mark, y_sign))
+
+func _step_scrum_setup(_tick: int) -> void:
+	if not bool(pending.get("laid_out", false)):
+		timer_ticks -= 1
+		if timer_ticks > 0:
+			return
+		if clock.expired():
+			_end_period()
+			return
+		var keep: Dictionary = pending.duplicate()
+		_prepare_set_piece()
+		controller.set_piece_ball_lock = true
+		pending = keep
+		pending["laid_out"] = true
+		_layout_scrum(str(pending["scrum_team"]), Vector2(pending["mark"]))
+		return
+	if not _step_setup_jog():
+		return
+	snap_setup()
+	_bind_scrum()
+
+# SCM-02: the packs bind (ruck_bind pose) facing each other; the feeding 9 holds the ball.
+func _bind_scrum() -> void:
+	var team: String = str(pending["scrum_team"])
+	var mark: Vector2 = pending["mark"]
+	for side: String in [team, other(team)]:
+		for number: int in range(1, 9):
+			var forward: RugbyPlayer = player_by_number(side, number)
+			if forward == null:
+				continue
+			forward.set_body_state(PlayerStates.RUCK_BOUND)
+			forward.facing = FacingModel.quantize(Vector2(float(attack_dir_of(side)), 0.0), forward.facing)
+	var nine: RugbyPlayer = player_by_number(team, 9)
+	controller.ball.reset_for_match(PitchModel.meters_to_px(mark))
+	controller.dev_give_ball_to(nine)
+	controller.team_in_possession = team
+	timer_ticks = SimTicks.from_seconds(MatchConstants.SCRUM_ANIMATION_S)
+	_transition(SM.SCRUM_RESOLUTION, "bound")
+
+static func pack_strength_of(players_1_to_8: Array[RugbyPlayer]) -> float:
+	var strengths: Array[float] = []
+	var factors: Array[float] = []
+	for player: RugbyPlayer in players_1_to_8:
+		strengths.append(float(player.player_definition.strength))
+		factors.append(MovementModel.stamina_penalty(player.current_stamina))
+	return RefereeModel.pack_strength(strengths, factors)
+
+func _pack(team: String) -> Array[RugbyPlayer]:
+	var pack: Array[RugbyPlayer] = []
+	for number: int in range(1, 9):
+		var player: RugbyPlayer = player_by_number(team, number)
+		if player != null:
+			pack.append(player)
+	return pack
+
+# SCM-03/04: the feed wins with p; otherwise the opposition wins against the head. The winning
+# 9 receives at the base of its scrum and play continues; the user controls their 9.
+func _step_scrum_resolution(_tick: int) -> void:
+	timer_ticks -= 1
+	if timer_ticks > 0:
 		return
 	var team: String = str(pending["scrum_team"])
 	var mark: Vector2 = pending["mark"]
-	_prepare_set_piece()
-	var nine: RugbyPlayer = player_by_number(team, 9)
-	nine.global_position = PitchModel.meters_to_px(mark - Vector2(float(attack_dir_of(team)) * 2.0, 0.0))
+	var probability: float = RefereeModel.scrum_win_probability(pack_strength_of(_pack(team)), pack_strength_of(_pack(other(team))))
+	var roll: float = referee.rng.randf()
+	var feed_wins: bool = roll <= probability
+	if force_scrum_result >= 0:
+		feed_wins = force_scrum_result == 1
+		force_scrum_result = -1
+	var winners: String = team if feed_wins else other(team)
+	_count_set_piece(winners, "scrumsWon")
+	_count_set_piece(other(winners), "scrumsLost")
+	for side: String in [team, other(team)]:
+		for forward: RugbyPlayer in _pack(side):
+			forward.set_body_state(PlayerStates.IDLE)
+	var nine: RugbyPlayer = player_by_number(winners, 9)
+	var base_x: float = mark.x - float(attack_dir_of(winners)) * (MatchConstants.SCRUM_NUMBER_8_DEPTH_M + MatchConstants.SCRUM_NINE_BASE_M)
+	nine.global_position = PitchModel.meters_to_px(Vector2(base_x, mark.y))
+	controller.set_piece_ball_lock = false
 	controller.ball.reset_for_match(nine.global_position)
 	controller.dev_give_ball_to(nine)
+	if winners == user_team() and controller.flow.user_control_enabled:
+		controller.set_controlled_player(nine)
+		controller.is_defending = false
+	pending["scrum_probability"] = probability
+	pending["scrum_roll"] = roll
+	_log("scrum %s by feed %s (p=%.2f roll=%.2f): %s 9 has the ball" % ["won" if feed_wins else "lost", team, probability, roll, winners])
+	banner_requested.emit("SCRUM WON" if feed_wins else "AGAINST THE HEAD")
 	pending.clear()
-	_transition(SM.OPEN_PLAY, "after_scrum_stub")
+	_transition(SM.OPEN_PLAY, "scrum_won" if feed_wins else "scrum_lost")
+
+func _count_set_piece(team: String, key: String) -> void:
+	if not set_piece_stats.has(team):
+		return
+	set_piece_stats[team][key] = int(set_piece_stats[team][key]) + 1
+
+# ---- penalties, marks and free kicks (INF-10/11, PEN-01..04, FRM-05) -------------------------
+
+func _on_whistle(award: Dictionary) -> void:
+	if not enabled:
+		return
+	status_changed.emit("")
+	var team: String = str(award["team"])
+	var mark: Vector2 = award["mark"]
+	_log("whistle: %s by %s (%s) -> %s to %s" % [str(award["infraction"]), str(award["offending"]), str(award.get("reason", "")), str(award["award"]), team])
+	controller._finish_active_kick()
+	controller.interrupt_kick()
+	controller._reset_pass_state()
+	if clock.expired() and sm().can_transition(_period_end_state()):
+		# MAT-03: a whistle after time is the dead-ball moment that ends the period.
+		banner_requested.emit(RefereeModel.banner_for(str(award["infraction"])))
+		_end_period()
+		return
+	if str(award["award"]) == RefereeModel.AWARD_SCRUM:
+		_award_scrum(team, mark, str(award["infraction"]))
+		return
+	_award_penalty(team, mark, str(award["infraction"]))
+
+func _award_penalty(team: String, mark: Vector2, infraction: String) -> void:
+	controller.flow.tackle_system.reset()
+	controller.flow.breakdown.reset()
+	controller.set_piece_ball_lock = true
+	setup_targets.clear()
+	controller.ball.reset_for_match(PitchModel.meters_to_px(mark))
+	pending = {"kind": "penalty", "team": team, "mark": mark, "infraction": infraction, "is_free_kick": false}
+	timer_ticks = SimTicks.from_seconds(MatchConstants.WHISTLE_PAUSE_S)
+	_transition(SM.PENALTY_AWARDED, infraction)
+	banner_requested.emit("PENALTY " + str(team).to_upper())
+	referee_signal.emit("penalty", mark, team)
+
+# PEN-03: the catcher called a mark; play stops for a free kick from the spot.
+func _on_mark_requested(player: RugbyPlayer) -> void:
+	if not enabled or sm().state != SM.OPEN_PLAY:
+		return
+	var team: String = player.team_side
+	var mark: Vector2 = RefereeModel.penalty_mark(player.position_m())
+	controller._finish_active_kick()
+	controller.interrupt_kick()
+	controller._reset_pass_state()
+	controller.set_piece_ball_lock = true
+	setup_targets.clear()
+	controller.ball.reset_for_match(PitchModel.meters_to_px(mark))
+	pending = {"kind": "free_kick", "team": team, "mark": mark, "infraction": "mark", "is_free_kick": true}
+	timer_ticks = SimTicks.from_seconds(MatchConstants.WHISTLE_PAUSE_S)
+	_transition(SM.MARK_CALLED, str(player.name))
+	banner_requested.emit("MARK!")
+	referee_signal.emit("mark", mark, team)
+	_log("mark called by %s at (%.1f, %.1f)" % [str(player.name), mark.x, mark.y])
+
+# User MARK press (contextual slot C).
+func mark_available() -> bool:
+	return enabled and sm().state == SM.OPEN_PLAY and controller.controlled_player != null and referee.mark_available(controller.controlled_player)
+
+func press_mark() -> bool:
+	if not mark_available():
+		return false
+	return referee.call_mark(controller.controlled_player)
+
+func _open_options(is_free_kick: bool) -> void:
+	if clock.expired():
+		_end_period()
+		return
+	var team: String = str(pending["team"])
+	var mark: Vector2 = pending["mark"]
+	var keep: Dictionary = pending.duplicate()
+	_prepare_set_piece()
+	controller.set_piece_ball_lock = true
+	pending = keep
+	_layout_penalty(team, mark)
+	var kicker: RugbyPlayer = primary_kicker(team)
+	var options: Array[String] = RefereeModel.available_options(is_free_kick, float(kicker.player_definition.kicking), mark, attack_dir_of(team))
+	pending["options"] = options
+	last_options = options.duplicate()
+	last_choice = ""
+	cpu_wait_ticks = SimTicks.from_seconds(MatchConstants.CPU_SET_PIECE_DELAY_S)
+	# PEN-02: the options menu pauses the clock.
+	clock.pause("decision_menu")
+	_transition(SM.FREE_KICK_OPTIONS if is_free_kick else SM.PENALTY_OPTIONS)
+	if _user_kicks(team):
+		var labels: Array[String] = []
+		for option: String in options:
+			labels.append(RefereeModel.option_label(option, is_free_kick))
+		options_requested.emit(options, labels, is_free_kick)
+
+# FRM-05: the kicker at the mark, team-mates behind it; the other team 10 m back (or on its
+# try line). Players are placed directly so the menu shows the restart as it will be taken.
+func _layout_penalty(team: String, mark: Vector2) -> void:
+	setup_targets.clear()
+	var anchor: Vector2 = Vector2(mark.x, MatchConstants.GOAL_POST_CENTER_Y_M)
+	var kicking: Dictionary = _formation("kickoff_kicking.json", team, anchor)
+	var defending: Dictionary = _formation("kickoff_receiving.json", other(team), anchor)
+	var sign_value: float = float(attack_dir_of(team))
+	var retreat_x: float = RefereeModel.retreat_x(mark.x, attack_dir_of(team))
+	for player: RugbyPlayer in team_node(team).players:
+		var number: int = player.player_definition.position_number
+		var target: Vector2 = kicking.get(number, anchor)
+		if sign_value * (target.x - mark.x) > 0.0:
+			target.x = mark.x
+		player.global_position = PitchModel.meters_to_px(target)
+	var defenders_try_x: float = PitchModel.opp_try_line_x(Vector2(sign_value, 0.0))
+	for player: RugbyPlayer in team_node(other(team)).players:
+		var number: int = player.player_definition.position_number
+		var target: Vector2 = defending.get(number, anchor)
+		if sign_value * (target.x - retreat_x) < 0.0:
+			target.x = retreat_x
+		if sign_value * (target.x - defenders_try_x) > 0.0:
+			target.x = defenders_try_x
+		player.global_position = PitchModel.meters_to_px(target)
+	var kicker: RugbyPlayer = primary_kicker(team)
+	kicker.global_position = PitchModel.meters_to_px(mark - Vector2(sign_value * 0.5, 0.0))
+	for player: RugbyPlayer in controller.players:
+		player.velocity = Vector2.ZERO
+		player.set_move_command(Vector2.ZERO, 0.0)
+	controller.ball.reset_for_match(PitchModel.meters_to_px(mark))
+	controller.team_in_possession = team
+
+func _step_options(_tick: int) -> void:
+	var team: String = str(pending["team"])
+	if _user_kicks(team):
+		return
+	cpu_wait_ticks -= 1
+	if cpu_wait_ticks > 0:
+		return
+	choose_option(cpu_option())
+
+# AI-11: goal if in range and likely, tap close to the try line, otherwise kick for touch.
+func cpu_option() -> String:
+	var team: String = str(pending["team"])
+	var mark: Vector2 = pending["mark"]
+	var options: Array[String] = pending["options"]
+	var kicker: RugbyPlayer = primary_kicker(team)
+	var dir: float = float(attack_dir_of(team))
+	var posts: Vector2 = Vector2(PitchModel.opp_try_line_x(Vector2(dir, 0.0)), MatchConstants.GOAL_POST_CENTER_Y_M)
+	var to_posts: Vector2 = posts - mark
+	var angle_deg: float = rad_to_deg(absf(atan2(to_posts.y, absf(to_posts.x))))
+	var probability: float = KickModel.cpu_goal_probability(
+		float(kicker.player_definition.kicking), to_posts.length(), angle_deg,
+		str(controller.match_payload.get("difficulty", "normal")) if controller.match_payload != null else "normal"
+	)
+	return RefereeModel.cpu_choice(options, RefereeModel.metres_to_opp_try_line(mark, attack_dir_of(team)), probability)
+
+func options_open() -> bool:
+	return enabled and (sm().state == SM.PENALTY_OPTIONS or sm().state == SM.FREE_KICK_OPTIONS)
+
+func choose_option(option: String) -> bool:
+	if not options_open():
+		return false
+	var options: Array = pending.get("options", [])
+	if not options.has(option):
+		push_error("PEN-01: option %s is not available here" % option)
+		return false
+	var team: String = str(pending["team"])
+	var mark: Vector2 = pending["mark"]
+	var is_free_kick: bool = bool(pending["is_free_kick"])
+	clock.resume("decision_menu")
+	options_closed.emit()
+	pending["choice"] = option
+	last_choice = option
+	_log("%s option %s chosen by %s" % ["free-kick" if is_free_kick else "penalty", option, team])
+	match option:
+		RefereeModel.OPTION_KICK_AT_GOAL:
+			_begin_penalty_goal(team, mark)
+		RefereeModel.OPTION_KICK_TERRITORY:
+			_begin_territory_kick(team, mark, is_free_kick)
+		RefereeModel.OPTION_TAP:
+			_begin_tap(team, mark)
+		RefereeModel.OPTION_SCRUM:
+			_award_scrum(team, mark, "%s option: scrum" % ("free kick" if is_free_kick else "penalty"), false)
+	return true
+
+# PEN-01.1: kick at goal with the meter; the user kicks their own penalty goals.
+func _begin_penalty_goal(team: String, mark: Vector2) -> void:
+	_prepare_set_piece()
+	pending = {"kind": "penalty_goal", "kicking_team": team, "spot": mark, "kick_launched": false}
+	_place_goal_kick(team, mark)
+	clock.pause("kick_at_goal")
+	_transition(SM.KICK_AT_GOAL)
+	_start_goal_kick(KickContext.Value.PENALTY_GOAL)
+
+# [ASSUMPTION] a missed penalty goal is treated as kicked dead: 22 m drop-out to the defenders.
+func _after_penalty_goal(team: String, good: bool) -> void:
+	if good:
+		_add_score(team, Scoreboard.TYPE_PENALTY_GOAL)
+		banner_requested.emit("PENALTY GOAL!")
+		_after_score_restart(team)
+		return
+	banner_requested.emit("PENALTY MISSED")
+	controller.set_piece_ball_lock = false
+	_end_or(func() -> void: _begin_drop_out(other(team)))
+
+# PEN-01.2 / PEN-03: kick for touch or territory with hold-to-charge (user) from the mark.
+func _begin_territory_kick(team: String, mark: Vector2, is_free_kick: bool) -> void:
+	var kicker: RugbyPlayer = primary_kicker(team)
+	kicker.global_position = PitchModel.meters_to_px(mark)
+	controller.ball.reset_for_match(kicker.global_position)
+	controller.set_piece_ball_lock = true
+	controller.dev_give_ball_to(kicker)
+	controller.team_in_possession = team
+	pending = {"kind": "territory", "kicking_team": team, "mark": mark, "is_penalty": not is_free_kick, "launched": false}
+	cpu_wait_ticks = SimTicks.from_seconds(MatchConstants.CPU_SET_PIECE_DELAY_S)
+	_transition(SM.KICK_TERRITORY, "free_kick" if is_free_kick else "penalty")
+	if _user_kicks(team):
+		controller.set_controlled_player(kicker)
+		controller.is_defending = false
+
+func _step_territory_kick(_tick: int) -> void:
+	var team: String = str(pending["kicking_team"])
+	if bool(pending.get("launched", false)) or _user_kicks(team):
+		return
+	cpu_wait_ticks -= 1
+	if cpu_wait_ticks > 0:
+		return
+	var kicker: RugbyPlayer = primary_kicker(team)
+	var target: Vector2 = cpu_touch_target(kicker.position_m(), attack_dir_of(team), float(kicker.player_definition.kicking))
+	if not controller.request_kick(kicker, KickType.Value.TOUCH_FINDER, target, KickContext.Value.OPEN_PLAY):
+		push_error("PEN-01: CPU kick for touch could not launch")
+
+# Aim forward toward the nearer touchline, landing CPU_PEN_TOUCH_OUT_M beyond it, within range.
+static func cpu_touch_target(origin_m: Vector2, attack_dir: int, kicking: float) -> Vector2:
+	var touch_y: float = MatchConstants.TOP_TOUCHLINE_M - MatchConstants.CPU_PEN_TOUCH_OUT_M
+	if origin_m.y >= MatchConstants.GOAL_POST_CENTER_Y_M:
+		touch_y = MatchConstants.BOTTOM_TOUCHLINE_M + MatchConstants.CPU_PEN_TOUCH_OUT_M
+	var target: Vector2 = Vector2(origin_m.x + float(attack_dir) * MatchConstants.CPU_PEN_TOUCH_FORWARD_M, touch_y)
+	var max_range: float = KickModel.max_range_m(kicking) * 0.95
+	if origin_m.distance_to(target) > max_range:
+		target = origin_m + (target - origin_m).normalized() * max_range
+	return target
+
+func _on_territory_kick_launched(result: KickResult) -> void:
+	if bool(pending.get("launched", false)) or result.kicker != primary_kicker(str(pending["kicking_team"])):
+		return
+	var is_penalty: bool = bool(pending["is_penalty"])
+	controller.set_piece_ball_lock = false
+	pending.clear()
+	_transition(SM.OPEN_PLAY, "penalty_touch_kick" if is_penalty else "free_kick_kicked")
+	# Set after the transition (which resets the phase); the referee's kick hook starts INF-02.
+	territory_kick = {"team": result.kicker.team_side, "is_penalty": is_penalty}
+
+# PEN-01.3 / PEN-04: quick tap by the 9; defenders are already 10 m back (FRM-05).
+func _begin_tap(team: String, mark: Vector2) -> void:
+	var nine: RugbyPlayer = player_by_number(team, 9)
+	nine.global_position = PitchModel.meters_to_px(mark)
+	controller.ball.reset_for_match(nine.global_position)
+	controller.dev_give_ball_to(nine)
+	controller.team_in_possession = team
+	pending = {"kind": "tap", "team": team, "mark": mark}
+	timer_ticks = SimTicks.from_seconds(MatchConstants.CPU_SET_PIECE_DELAY_S)
+	_transition(SM.TAP)
+	banner_requested.emit("TAP")
+	if team == user_team() and controller.flow.user_control_enabled:
+		controller.set_controlled_player(nine)
+		controller.is_defending = false
+
+func _step_tap(_tick: int) -> void:
+	timer_ticks -= 1
+	if timer_ticks > 0:
+		return
+	controller.set_piece_ball_lock = false
+	pending.clear()
+	_transition(SM.OPEN_PLAY, "tap")
 
 # ---- tries and conversions (SCR-01/02/04) --------------------------------------------------
 
@@ -611,6 +1220,7 @@ func _begin_try(carrier: RugbyPlayer) -> void:
 		if player.state == PlayerStates.TACKLING:
 			player.set_body_state(PlayerStates.IDLE)
 	controller.flow.tackle_system.reset()
+	referee.on_score(team)
 	controller.set_piece_ball_lock = true
 	carrier.set_move_command(Vector2.ZERO, 0.0)
 	carrier.velocity = Vector2.ZERO
@@ -748,6 +1358,9 @@ func _step_goal_kick(_tick: int) -> void:
 		_after_shootout_kick(team, good)
 		return
 	clock.resume("kick_at_goal")
+	if sm().state == SM.KICK_AT_GOAL:
+		_after_penalty_goal(team, good)
+		return
 	if good:
 		_add_score(team, Scoreboard.TYPE_CONVERSION)
 		banner_requested.emit("CONVERSION!")
@@ -756,6 +1369,7 @@ func _step_goal_kick(_tick: int) -> void:
 	_after_score_restart(team)
 
 func _score_drop_goal(team: String) -> void:
+	referee.on_score(team)
 	_add_score(team, Scoreboard.TYPE_DROP_GOAL)
 	banner_requested.emit("DROP GOAL!")
 	controller.flow.tackle_system.reset()
@@ -886,14 +1500,16 @@ func winner() -> String:
 
 # MatchResult per schema/bridge.schema.json. Player/team stats and squad updates arrive in M7/M8.
 func build_result() -> Dictionary:
+	var squad_updates: Dictionary = squad.squad_updates(SimTicks.from_seconds(half_length_s * 2.0), injuries.injury_matches)
+	var player_stats: Dictionary = stats.player_stats_result(squad_updates)
 	return {
 		"home": scoreboard.team_result("home"),
 		"away": scoreboard.team_result("away"),
 		"winner": winner(),
 		"decidedBy": decided_by,
-		"playerStats": {},
-		"teamStats": {},
-		"squadUpdates": {}
+		"playerStats": player_stats,
+		"teamStats": stats.team_stats_result(player_stats),
+		"squadUpdates": squad_updates
 	}
 
 func _write_result(result: Dictionary) -> void:
@@ -926,6 +1542,9 @@ func scoreboard_text() -> String:
 	return text
 
 func debug_text() -> String:
-	return "M5 %s / %s | clock %s paused=%s | last touch %s | %s" % [
-		sm().state, sm().sub_state, clock.display_text(), str(clock.is_paused()), last_touch_team, last_event
+	return "Flow %s / %s | clock %s paused=%s | last touch %s | %s\n%s\nSquad subs H %d A %d | on field H %d A %d | injuries %d | P/Esc subs menu%s" % [
+		sm().state, sm().sub_state, clock.display_text(), str(clock.is_paused()), last_touch_team, last_event,
+		ai.debug_text() if ai.enabled else "AI off",
+		int(squad.subs_used["home"]), int(squad.subs_used["away"]), squad.on_field_count("home"), squad.on_field_count("away"),
+		injuries.events.size(), " (open)" if sub_menu_open else ""
 	]

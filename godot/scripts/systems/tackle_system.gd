@@ -20,6 +20,8 @@ const OUTCOME_ABORTED: String = "aborted"
 var attempt: Dictionary = {}
 var evade_press: Dictionary = {}
 var force_success: bool = false
+# Fixtures (STA-03): the next tackle attempt misses (stats scenarios need a missed tackle).
+var force_miss: bool = false
 var last_probability: float = 0.0
 var last_roll: float = -1.0
 var last_outcome: String = "idle"
@@ -31,6 +33,7 @@ func reset() -> void:
 	attempt.clear()
 	evade_press.clear()
 	force_success = false
+	force_miss = false
 	last_probability = 0.0
 	last_roll = -1.0
 	last_outcome = "idle"
@@ -84,7 +87,9 @@ func start_attempt(tackler: RugbyPlayer, carrier: RugbyPlayer, tick: int) -> boo
 		"tackler": tackler,
 		"carrier": carrier,
 		"start_tick": tick,
-		"contact_tick": tick + contact_ticks
+		"contact_tick": tick + contact_ticks,
+		# INF-05 (M6): the line of the hit, from the tackler through the carrier at the lunge.
+		"drive_m": carrier.position_m() - tackler.position_m()
 	}
 	tackler.set_body_state(PlayerStates.TACKLING, SimTicks.from_seconds(MatchConstants.TACKLE_DURATION_S))
 	tackler.drain_stamina(MatchConstants.STAMINA_COST_TACKLE)
@@ -148,13 +153,15 @@ func _resolve(tick: int, players: Array[RugbyPlayer], rng: MatchRng) -> Dictiona
 	var tackler: RugbyPlayer = attempt["tackler"]
 	var carrier: RugbyPlayer = attempt["carrier"]
 	var contact_tick: int = int(attempt["contact_tick"])
+	var drive_m: Vector2 = attempt.get("drive_m", Vector2.ZERO)
 	attempt.clear()
 	var base_payload: Dictionary = {
 		"tackler": tackler,
 		"carrier": carrier,
 		"tackler_id": str(tackler.name),
 		"carrier_id": str(carrier.name),
-		"tick": tick
+		"tick": tick,
+		"drive_direction_m": drive_m
 	}
 	if carrier.state != PlayerStates.CARRYING:
 		tackler.set_body_state(PlayerStates.IDLE)
@@ -195,6 +202,9 @@ func _resolve(tick: int, players: Array[RugbyPlayer], rng: MatchRng) -> Dictiona
 		"approach": last_approach,
 		"tackler_count": tackler_count
 	})
+	if force_miss:
+		force_miss = false
+		return _miss(tackler, payload, "forced")
 	if force_success or last_roll <= last_probability:
 		last_outcome = OUTCOME_MADE
 		var collision_payload: Dictionary = TackleModel.collision_payload(

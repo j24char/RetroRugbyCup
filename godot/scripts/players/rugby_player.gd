@@ -14,6 +14,12 @@ var current_stamina: float = 100.0
 var facing: int = FacingModel.EAST
 var state: String = STATE_IDLE
 var controlled: bool = false
+# Playtest fix (2026-12-14): a point (metres) to face while standing still, set each tick by
+# the AI for players holding their spot; used once and cleared, so set pieces are unaffected.
+var face_point_m: Variant = null
+# Playtest fix (2026-12-14): names only over the controlled player and the ball carrier
+# unless the debug overlay (F1) asks for all of them.
+static var show_all_names: bool = false
 # M4: the M3a placeholder flag is now derived from the real body state (TKL-04).
 var is_grounded: bool:
 	get:
@@ -24,6 +30,10 @@ var is_grounded: bool:
 		elif not value and PlayerStates.is_grounded(state):
 			set_body_state(PlayerStates.IDLE)
 var is_injured: bool = false
+# M7: INJ-03 Minor Knock debuff ticks remaining; SUB-01 off the pitch (substituted or injured
+# with no reserve left).
+var minor_knock_ticks: int = 0
+var off_field: bool = false
 var state_ticks: int = 0
 var state_timer_ticks: int = 0
 var show_hitbox: bool = false
@@ -70,6 +80,11 @@ func set_body_state(new_state: String, duration_ticks: int = 0) -> void:
 	if not PlayerStates.ALL.has(new_state):
 		push_error("TKL-04: Unknown player state " + new_state)
 		return
+	# M7 INJ-04/05: an injured player stays down (and an off-field one stays off) until a
+	# substitution replaces him; set pieces and restarts must not stand him back up. While part of
+	# a breakdown he may still be bound / grounded until it resolves.
+	if off_field or (is_injured and PlayerStates.is_standing(new_state)):
+		new_state = PlayerStates.INJURED_DOWN
 	_change_state(new_state)
 	state_timer_ticks = maxi(duration_ticks, 0)
 	if not PlayerStates.can_move(new_state):
@@ -92,7 +107,7 @@ func is_bound() -> bool:
 	return PlayerStates.is_bound(state)
 
 func is_down_or_bound() -> bool:
-	return PlayerStates.is_grounded(state) or PlayerStates.is_bound(state) or state == PlayerStates.GETTING_UP
+	return PlayerStates.is_grounded(state) or PlayerStates.is_bound(state) or state == PlayerStates.GETTING_UP or state == PlayerStates.INJURED_DOWN
 
 func can_handle_ball() -> bool:
 	return PlayerStates.can_handle_ball(state) and not is_injured
@@ -119,6 +134,44 @@ func play_action_animation(animation_base: String, seconds: float) -> void:
 	_action_animation_ticks_remaining = SimTicks.from_seconds(seconds)
 	_sprite.speed_scale = 1.0
 	_sprite.play(animation_name)
+
+# INJ-03: a Minor Knock (stays on, slower, more tired for MINOR_KNOCK_S).
+func apply_minor_knock() -> void:
+	minor_knock_ticks = SimTicks.from_seconds(MatchConstants.MINOR_KNOCK_S)
+	drain_stamina(MatchConstants.MINOR_KNOCK_STAMINA_COST)
+
+# INJ-04: a Match Injury; the player goes down and is out of play until substituted.
+func injure_down() -> void:
+	is_injured = true
+	set_move_command(Vector2.ZERO, 0.0)
+	set_body_state(PlayerStates.INJURED_DOWN)
+
+# SUB-03: a reserve takes this player's position slot (the node, its kit and its place in the
+# team), with its own ratings, look, name and starting stamina.
+func apply_definition(definition: PlayerDefinition, starting_stamina: float) -> void:
+	var number: int = player_definition.position_number
+	player_definition = definition
+	player_definition.position_number = number
+	current_stamina = starting_stamina
+	is_injured = false
+	off_field = false
+	visible = true
+	minor_knock_ticks = 0
+	velocity = Vector2.ZERO
+	set_move_command(Vector2.ZERO, 0.0)
+	set_body_state(PlayerStates.IDLE)
+	if _sprite != null:
+		_sprite.material = PlayerSpriteFactory.create_material(player_definition, shirt_primary, shirt_secondary)
+	if _name_label != null:
+		_name_label.text = "%02d %s" % [player_definition.position_number, player_definition.player_name]
+
+# INJ-05: an injured player with no reserve left leaves the pitch; the team plays one short.
+func send_off_field(position_m: Vector2) -> void:
+	off_field = true
+	is_injured = true
+	set_body_state(PlayerStates.INJURED_DOWN)
+	global_position = PitchModel.meters_to_px(position_m)
+	visible = false
 
 func _change_state(new_state: String) -> void:
 	if state != new_state:
@@ -156,6 +209,11 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_sync_scale()
+	if _name_label != null:
+		_name_label.visible = name_label_shown()
+
+func name_label_shown() -> bool:
+	return show_all_names or controlled or state == PlayerStates.CARRYING
 
 func _physics_process(delta: float) -> void:
 	var update_start_usec: int = Time.get_ticks_usec()
@@ -177,23 +235,35 @@ func _physics_process(delta: float) -> void:
 	var input_scale: float = 0.0 if state == PlayerStates.STUMBLING else 1.0
 	var steering: Vector2 = _input_direction * _input_magnitude * input_scale + separation_direction * MatchConstants.PLAYER_SEPARATION_STEER
 	var steering_magnitude: float = minf(steering.length(), 1.0)
+	var attributes: Dictionary = player_definition.attributes()
+	if minor_knock_ticks > 0:
+		# INJ-03: a Minor Knock slows the player and drains stamina faster for MINOR_KNOCK_S.
+		minor_knock_ticks -= 1
+		attributes["speed"] = float(attributes["speed"]) * MatchConstants.MINOR_KNOCK_SPEED_FACTOR
 	var result: Dictionary = MovementModel.simulate_step(
 		velocity,
 		steering.normalized() if steering_magnitude > 0.0 else Vector2.ZERO,
 		steering_magnitude,
-		player_definition.attributes(),
+		attributes,
 		current_stamina,
 		delta
 	)
 	velocity = result["velocity"]
-	current_stamina = result["stamina"]
+	var new_stamina: float = result["stamina"]
+	if minor_knock_ticks > 0 and new_stamina < current_stamina:
+		new_stamina = current_stamina - (current_stamina - new_stamina) * MatchConstants.MINOR_KNOCK_DRAIN_FACTOR
+	current_stamina = clampf(new_stamina, 0.0, 100.0)
 	global_position += velocity * delta
 	var meters_position: Vector2 = PitchModel.px_to_m(global_position)
 	global_position = PitchModel.meters_to_px(PitchModel.clamp_to_pitch(meters_position, 0.0))
-	if velocity.length_squared() > 0.01:
+	if face_point_m != null and velocity.length() <= MatchConstants.PLAYER_IDLE_SPEED_THRESHOLD_PX_S:
+		var look_px: Vector2 = PitchModel.meters_to_px(face_point_m) - global_position
+		facing = FacingModel.quantize(look_px, facing) if look_px.length_squared() > 1.0 else facing
+	elif velocity.length_squared() > 0.01:
 		facing = FacingModel.quantize(velocity, facing)
 	else:
 		facing = FacingModel.idle_facing(attack_dir)
+	face_point_m = null
 	if PlayerStates.is_locomotion(state):
 		_change_state(
 			STATE_RUNNING

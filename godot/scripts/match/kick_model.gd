@@ -1,6 +1,8 @@
 class_name KickModel
 extends RefCounted
 
+const KICK_METER_DEFAULT_KICKING: float = 50.0
+
 static func max_range_m(kicking: float) -> float:
 	return (
 		MatchConstants.KICK_MAX_RANGE_BASE_M
@@ -24,10 +26,19 @@ static func charge_value(elapsed_s: float) -> float:
 	var cycle_time_s: float = fposmod(elapsed_s, cycle_s)
 	return clampf(cycle_time_s / MatchConstants.KICK_CHARGE_FULL_S, 0.0, 1.0)
 
-static func meter_value(elapsed_s: float) -> float:
-	var period_s: float = maxf(MatchConstants.KICK_METER_SWEEP_PERIOD_S, 0.001)
-	var phase: float = fposmod(maxf(elapsed_s, 0.0), period_s) / period_s
-	return 1.0 - absf(phase * 2.0 - 1.0)
+# KIK-20: the meter only ever fills: 0 -> 100% over meter_period_s(kicking), then rolls over
+# to 0 and fills again (it never runs back down).
+static func meter_value(elapsed_s: float, kicking: float = KICK_METER_DEFAULT_KICKING) -> float:
+	var period_s: float = maxf(meter_period_s(kicking), 0.001)
+	return fposmod(maxf(elapsed_s, 0.0), period_s) / period_s
+
+# Playtest fix (2026-12-14): better kickers get a slower meter.
+static func meter_period_s(kicking: float) -> float:
+	return lerpf(
+		MatchConstants.KICK_METER_SWEEP_FASTEST_S,
+		MatchConstants.KICK_METER_SWEEP_SLOWEST_S,
+		clampf(kicking, 0.0, 100.0) / 100.0
+	)
 
 static func distance_for_charge(charge: float, kicking: float) -> float:
 	return clampf(charge, 0.0, 1.0) * max_range_m(kicking)

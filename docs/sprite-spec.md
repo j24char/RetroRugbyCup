@@ -1,3 +1,5 @@
+> **2026-12-10:** frames are now **50 × 50** (atlas 2550 × 400, feet anchor (25, 50), feet row 49, hitbox rows 25–42). The 40 × 40 figures below describe the original art, which now sits bottom-centred in the larger frames (offset +5, +10) until it is repainted. See `docs/sprite-painting.md`.
+
 # Player Sprite Specification v2
 
 This specification defines a drop-in replacement for the generated sprite sheet. It covers the M2.1 correction to `ART-01` and Section 6.3, plus the M3b kick animations (`ART-06`); see [the PRD change proposal](./prd-change-proposals.md). Runtime slicing, animation names, and palette swapping must keep working without code changes.
@@ -12,9 +14,9 @@ This specification defines a drop-in replacement for the generated sprite sheet.
 
 ## Atlas layout
 
-`godot/assets/sprites/players/player_indexed.png` is a 2040 × 320 sheet:
+`godot/assets/sprites/players/player_indexed.png` is a 2550 × 400 sheet:
 
-- 51 columns of 40 × 40 frames; 8 rows in the direction order below.
+- 51 columns of 50 × 50 frames; 8 rows in the direction order below.
 - Columns 0–3: `idle` (4 frames); columns 4–9: `run` (6 frames); columns 10–15: `carry` (6 frames).
 - Columns 16–18: `kick_punt` (3 frames); columns 19–21: `kick_place` (3 frames); columns 22–24: `kick_drop` (3 frames). Each kick animation is non-looping and shares the same contact frame at frame 2.
 - M4 (`ART-06`) columns 25–47, in this order: `tackle` 25–27 (3, lunge), `fall_tackled` 28–31 (4), `fall_tackler` 32–35 (4), `grounded_ruck` 36–37 (2, looping roll), `get_up` 38–40 (3), `ruck_bind` 41–42 (2, looping), `fend` 43–44 (2, extended arm), `sidestep` 45–47 (3, lateral lean). Only `grounded_ruck` and `ruck_bind` loop. The runtime also uses `tackle` for the stumble state.
@@ -36,7 +38,7 @@ No text, jersey numbers, one-sided badges, or details that become incorrect when
 - `fall_tackled` falls backward (away from the facing direction); `fall_tackler` falls forward onto the carrier. `get_up` reverses the fall in three steps.
 - `ruck_bind` is bent over at the hips (about 45–50°), with the head toward the facing direction.
 - `fend` extends the leading arm horizontally toward the facing direction. `sidestep` leans laterally with a run-cycle leg pose.
-- The generated stand-ins come from nearest-neighbour rotation of the authored idle/run poses (`generate_player_atlas.gd`), so they are exact palette-index images. Hand-drawn replacements must keep the same columns, frame counts, palette indices, and mirror rules.
+- These poses began as nearest-neighbour rotations of the authored idle/run poses. They are now ordinary paintable frames in `art/players/player_paintable.png` (see `docs/sprite-painting.md`). Repainted poses keep the same columns, frame counts, palette slots and mirror rules.
 
 ## Direction and pose guide
 
@@ -115,12 +117,8 @@ The shader derives ramps from base colors: clamp each base channel to 0.05–0.9
 
 Create a readable, shaded 16-bit-style rugby player in a 40 × 40 indexed frame. The body is 32 pixels tall, about five to six heads high, and anchored at bottom-center (20, 40). Draw five unique views (N, NE, E, SE, S) and mirror the other three. Include a small head with hair and face hint, neck, collared/trimmed or hooped shirt, opposite-swinging arms and legs, shorts, visible thighs/calves, sock bands, and boots. Use three-tone ramps for skin, hair, shirt, trim, shorts, and ball; two tones for socks and boots; selective colored outlines; fixed feet rows; and top-left lighting. Make idle (4), run (6), chest-carry (6), punt (3), place (3), and drop (3) frames. No text, numbers, crests, sponsors, helmets, shoulder pads, or asymmetric details. Save exact palette-index codes as specified; preserve the frame and atlas grid so the PNG can replace the procedural sheet directly.
 
-## Regeneration and replacement
+## Painting and importing
 
-Regenerate the original, deterministic procedural art from the repository root:
+The player art is hand-painted. The source of truth is the colour sheet `art/players/player_paintable.png`: 5 painted directions, with the palette slots shown as fixed reference colours. `scripts/tools/import_player_paintable.gd` (or the Sprite Viewer's import button) converts it into the alpha-indexed `player_indexed.png` and mirrors SW/W/NW. The full workflow, layout table and rules are in `docs/sprite-painting.md`.
 
-```powershell
-godot_console.exe --headless --path godot -s scripts/tools/generate_player_atlas.gd
-```
-
-Commit the generated file under `godot/assets/sprites/players/`. An artist-authored PNG can replace it directly if the frame grid, direction order, anchor, animation columns, and palette-index encoding remain unchanged.
+The procedural generator `generate_player_atlas.gd` is retired. It refuses to run while the painted sheet exists, unless you pass `-- --force`.

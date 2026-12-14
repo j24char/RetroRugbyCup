@@ -1,6 +1,7 @@
 extends Control
 
-# DEV-05: lists godot/tests/scenarios/match_flow/*.json and runs one visually in MatchScene.
+# DEV-05: lists the M5 match-flow and M6 referee fixtures (godot/tests/scenarios/match_flow/ and
+# referee/) and runs one visually in MatchScene.
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -17,7 +18,7 @@ func _ready() -> void:
 	var contents: VBoxContainer = VBoxContainer.new()
 	panel.add_child(contents)
 	var title: Label = Label.new()
-	title.text = "MATCH FLOW SCENARIOS"
+	title.text = "MATCH FLOW + REFEREE SCENARIOS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", MatchConstants.PASS_SCENARIO_LABEL_FONT_SIZE)
 	contents.add_child(title)
@@ -27,7 +28,9 @@ func _ready() -> void:
 	var list: VBoxContainer = VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
-	for path: String in MatchFlowScenarioRunner.fixture_paths():
+	var paths: Array[String] = MatchFlowScenarioRunner.fixture_paths()
+	paths.append_array(MatchFlowScenarioRunner.fixture_paths(MatchConstants.REFEREE_SCENARIO_DIR))
+	for path: String in paths:
 		var fixture: Dictionary = MatchFlowScenarioRunner.load_fixture(path)
 		if fixture.is_empty():
 			continue

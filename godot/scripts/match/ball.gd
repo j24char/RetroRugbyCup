@@ -168,6 +168,14 @@ func begin_drop_bounce(position_px: Vector2, duration_s: float, height_m_value: 
 	return true
 
 func drop_at(position_px: Vector2, velocity_px_s: Vector2) -> void:
+	# KIK-04: a ball that touches the ground (a spilled catch, a bounce off a player) never
+	# leaves faster than it arrived, less the bounce loss.
+	var airborne: bool = flight.stage == BallFlight.Stage.FLIGHT or flight.stage == BallFlight.Stage.BOUNCING
+	if carrier == null and airborne and state != MatchConstants.BALL_STATE_DEAD:
+		var limit: float = flight.ground_speed_px_s() * MatchConstants.BALL_BOUNCE_SPEED_DECAY
+		if velocity_px_s.length() > limit:
+			velocity_px_s = velocity_px_s.normalized() * limit if limit > 0.0 else Vector2.ZERO
+		velocity_px_s = BallFlight.clamp_ground_speed(velocity_px_s)
 	spin_from_kick = false
 	if carrier != null:
 		carrier.set_carrying_placeholder(false)
@@ -284,29 +292,49 @@ func is_visible_in_world() -> bool:
 func _draw() -> void:
 	if not _visible_in_world or state == MatchConstants.BALL_STATE_DEAD:
 		return
-	var body_height: float = PlayerScaleModel.active_body_height_px
 	var apex_fraction: float = 0.0
 	if flight.apex_height_m > 0.0:
 		apex_fraction = clampf(height_m / flight.apex_height_m, 0.0, 1.0)
 	var scale_factor: float = 1.0 + MatchConstants.BALL_APEX_SCALE_BONUS * apex_fraction
-	var radii: Vector2 = Vector2(
-		body_height * MatchConstants.BALL_WIDTH_BODY_HEIGHT_RATIO * 0.5,
-		body_height * MatchConstants.BALL_HEIGHT_BODY_HEIGHT_RATIO * 0.5
-	) * scale_factor
 	var center: Vector2 = Vector2(0.0, -height_m * MatchConstants.PX_PER_METER_Z)
-	var points: PackedVector2Array = PackedVector2Array()
-	for index: int in range(MatchConstants.BALL_SEGMENTS):
-		var angle: float = TAU * float(index) / float(MatchConstants.BALL_SEGMENTS)
-		points.append(
-			center
-			+ Vector2(cos(angle) * radii.x, sin(angle) * radii.y).rotated(_spin_phase)
+	# ART-06: the loose / kicked ball is drawn in the same chunky art pixels as the ball the
+	# carriers hold in their sprites (one art pixel = the player display scale), with the same
+	# outline and ball palette, so it does not look sharper once it leaves the player's hands.
+	var art_px: float = PlayerScaleModel.active_display_scale()
+	for cell: Dictionary in pixel_ball_cells(scale_factor, _spin_phase):
+		var position_art: Vector2i = cell["cell"]
+		draw_rect(
+			Rect2(center + Vector2(position_art) * art_px, Vector2(art_px, art_px)),
+			cell["color"]
 		)
-	draw_colored_polygon(points, Color(0.91, 0.78, 0.52))
-	var seam_start: Vector2 = Vector2(-radii.x * 0.34, 0.0).rotated(_spin_phase)
-	var seam_end: Vector2 = Vector2(radii.x * 0.34, 0.0).rotated(_spin_phase)
-	draw_line(
-		center + seam_start,
-		center + seam_end,
-		Color(0.22, 0.16, 0.11),
-		MatchConstants.BALL_SEAM_WIDTH_PX
-	)
+
+# The ball as art-pixel cells around its centre: {"cell": Vector2i, "color": Color}. A rotated
+# ellipse (BALL_ART_SIZE, the carried ball's size including its outline) rasterised to whole
+# art pixels: outline on the rim, highlight on the upper body, a shadow lace in the middle.
+static func pixel_ball_cells(scale_factor: float, spin: float) -> Array[Dictionary]:
+	var radii: Vector2 = Vector2(MatchConstants.BALL_ART_SIZE) * 0.5 * scale_factor
+	var reach: int = ceili(maxf(radii.x, radii.y)) + 1
+	var inside: Dictionary = {}
+	# Cell (x, y) covers art pixel [x, x + 1) x [y, y + 1); its centre is tested, so an even
+	# 8 x 6 ball is symmetric about the ball's centre.
+	for y: int in range(-reach, reach + 1):
+		for x: int in range(-reach, reach + 1):
+			var local: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5).rotated(-spin)
+			if pow(local.x / radii.x, 2.0) + pow(local.y / radii.y, 2.0) <= 1.0:
+				inside[Vector2i(x, y)] = local
+	var cells: Array[Dictionary] = []
+	for cell: Vector2i in inside:
+		var local: Vector2 = inside[cell]
+		var color: Color = MatchConstants.BALL_ART_BASE
+		var rim: bool = false
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not inside.has(cell + step):
+				rim = true
+		if rim:
+			color = MatchConstants.BALL_ART_OUTLINE
+		elif local.y < -radii.y * 0.3 and local.x < radii.x * 0.4:
+			color = MatchConstants.BALL_ART_HIGHLIGHT
+		elif local.x >= 0.0 and local.x < 1.0 and local.y >= 0.0 and local.y < 1.0:
+			color = MatchConstants.BALL_ART_SHADOW
+		cells.append({"cell": cell, "color": color})
+	return cells

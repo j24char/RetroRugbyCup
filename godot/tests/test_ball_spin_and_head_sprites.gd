@@ -9,10 +9,14 @@ extends GutTest
 const MATCH_SCENE: PackedScene = preload("res://scenes/MatchScene.tscn")
 const ATLAS_PATH: String = "res://assets/sprites/players/player_indexed.png"
 const SHADER_PATH: String = "res://assets/sprites/player_palette.gdshader"
-const HEAD_LEFT: int = 15
-const HEAD_RIGHT: int = 24
-const HEAD_TOP: int = 7
-const HEAD_BOTTOM: int = 14
+# Head box of the current art, painted in 40 x 40 frames and re-laid bottom-centred into the
+# larger frames (offset ((50 - 40) / 2, 50 - 40)). Update when the heads are repainted.
+const ART_OFFSET_X: int = (MatchConstants.PLAYER_SPRITE_FRAME_WIDTH_ART_PX - MatchConstants.LEGACY_PLAYER_SPRITE_FRAME_ART_PX) / 2
+const ART_OFFSET_Y: int = MatchConstants.PLAYER_SPRITE_FRAME_HEIGHT_ART_PX - MatchConstants.LEGACY_PLAYER_SPRITE_FRAME_ART_PX
+const HEAD_LEFT: int = 15 + ART_OFFSET_X
+const HEAD_RIGHT: int = 24 + ART_OFFSET_X
+const HEAD_TOP: int = 7 + ART_OFFSET_Y
+const HEAD_BOTTOM: int = 14 + ART_OFFSET_Y
 # Standing poses: idle, run, carry and the three kick animations (rotated M4 poses excluded).
 const STANDING_FRAME_COLUMNS: int = (
 	MatchConstants.PLAYER_IDLE_FRAME_COUNT

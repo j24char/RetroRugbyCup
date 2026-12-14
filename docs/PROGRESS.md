@@ -1,5 +1,225 @@
 # Milestone Progress
 
+## Playtest fixes: clean HUD, kick meter speed, AI circling (2026-12-14)
+
+- **Clean screen:** the debug text and every player's name are now off by default.
+  - Names show only over the controlled player and the ball carrier.
+  - F1 shows the debug text and all names (as before). New F2 shows or hides the Mock App panel; Play match starts with it hidden.
+  - The kick meter and its kick-type caption only appear while a kick is being taken.
+- **Kick meter (KIK-20):** the fill time now depends on the kicker's `kicking` attribute.
+  - It ranges from `KICK_METER_SWEEP_FASTEST_S` = 0.9 s at kicking 0 to `KICK_METER_SWEEP_SLOWEST_S` = 1.6 s at kicking 100. A kicker rated 80 gets 1.46 s.
+  - The old fill was 0.6 s for everyone.
+  - **[ASSUMPTION]** The range is my choice; tune it after playtesting. `KICK_METER_SWEEP_PERIOD_S` is retired.
+- **AI circling:** positioning players used to orbit their spot because the 0.6 m arrive slack was smaller than their turning circle. `AIModel.positioning_move` now:
+  - stops within `AI_ARRIVE_STOP_M` = 1.2 m;
+  - stays stopped until the spot is `AI_ARRIVE_RESUME_M` = 2.5 m away;
+  - slows over the last `AI_ARRIVE_SLOW_M` = 3.5 m;
+  - brakes instead of looping back when the spot is behind his run.
+  A player holding his spot faces the ball (`RugbyPlayer.face_point_m`, set by the AI each tick). Urgent roles (chasers, tacklers, support, contests) are unchanged.
+  - Measured on a seeded CPU match (seed 2): full circles near the spot went from 24 to 3, counting urgent roles too.
+  - 30-match soak after the change: 12.97 points, 0.33 penalties, 0.20 scrum offences, 0/30 failures, 0.60 ms mean AI tick — pass.
+- **Tests:** GUT 218 → 226.
+  - New `test_playtest_fixes_hud_ai.gd` (7 tests: arrive/hold/brake, facing the ball, no circling in a CPU match, HUD defaults, kick meter visibility, panel toggle).
+  - New meter-speed test in `test_kick_model.gd`.
+  - The same 3 art tests still fail, pending the repaint.
+  - All match-flow, referee, injury, stats and breakdown fixtures pass.
+
+## M8 — Stats (locally complete; awaiting human review)
+
+No `PROMPT_M8.md` existed, so the scope comes from PRD §15 (M8), §12 and STA-01..03.
+
+**Human decisions (2026-12-13):**
+- **Scope:** both sides, app logic only. Godot gets the `StatsTracker`, full-time stats in `MatchResult` and a stats panel in the standalone game. The app gets the stat types, history/aggregation and a Stats screen component, tested with Jest. App menus and saving wait for M9/M10.
+- **Schema:** the PRD §12 player stat fields were added to `schema/bridge.schema.json` and regenerated into the app and Godot types.
+
+- [x] **StatsTracker (`scripts/stats/stats_tracker.gd`, PRD §12):** a `MatchFlow` subsystem that listens to existing signals (score, kicks, passes, tackles, rucks, turnovers, whistles). Its per-tick work is O(1): carry tracking and a line-break check every `LINE_BREAK_CHECK_TICKS`.
+  - **Player stats:** tries and assists (the last completed pass to the scorer within `ASSIST_WINDOW_S` = 5 s); conversions, penalty goals and drop goals (made and attempted; shoot-out kicks excluded); metres gained (net distance towards the opposition try line per carry); carries (≥ `CARRY_MIN_M` = 1 m); passes completed; tackles made and missed; line breaks; turnovers won (interceptions and ruck turnovers); penalties conceded; minutes played.
+  - **Line breaks:** a defender stood ahead of the carrier within `LINE_BREAK_M` = 10 m and then none does; counted once per carry. **[ASSUMPTION]** The PRD gives no value for `LINE_BREAK_M`.
+  - **Missed tackles:** every `tackle_missed` (out-of-reach dive, failed roll, evaded) counts as a miss for the tackler.
+  - **Team stats:** all 13 `TeamMatchStats` fields. Possession and territory come from live-play ticks; scrums and lineouts from `MatchFlow.set_piece_stats`; ruck retention from resolved rucks. Percentages are rounded to 0.1.
+- [x] **MatchResult (STA-02):** `playerStats` lists all 46 squad players and `teamStats` both teams. Minutes played now exclude clock overrun (the squad stops counting once the clock has expired), so no player passes 80.
+- [x] **Live stats (STA-01):** `match.stats` is emitted at most once per `STATS_UPDATE_INTERVAL_S` = 1 s with live possession, territory, score and tackles.
+- [x] **Stats panel (`scripts/match/stats_panel.gd`):** opens by itself at full time and on F3 during play. It shows the team table and the top 3 for tries, tackles and metres.
+- [x] **Fixtures (STA-03):** 10 in `tests/scenarios/stats/`:
+  - try with assist;
+  - no assist outside the window;
+  - made and missed tackles (the "tackle" action gains `"miss": true`);
+  - scrum won and scrum lost;
+  - line break, metres and carries;
+  - penalty goal made;
+  - conversion attempted;
+  - penalty conceded;
+  - ruck retention.
+  The runner compares `playerStatsInclude` / `teamStatsInclude`.
+- [x] **Schema and fixture:** `PlayerMatchStats` has the 16 PRD fields. `scripts/tools/export_match_result_fixture.gd` writes `schema/fixtures/match_full_time.json`, a real full-time envelope (seed 1, 30 s halves). Both Godot and the app validate it.
+- [x] **App (logic only):**
+  - `src/state/stats.ts`: `buildMatchRecord`; `addToHistory` (last 20 matches, PRD 11.6); `aggregatePlayers` (career totals, or one tournament's); `leaders`; `matchSummary`; `tryScorers`.
+  - `src/screens/StatsScreen.tsx`: recent matches with score, try scorers and key stats, plus tries, tackles and metres leaders. It is not reachable from a menu yet (M9).
+- [x] **Tests:** GUT 209 → 218 (`test_stats_tracker.gd`: STA-01/02/03, turnovers, substitute stat lines, panel). Jest 2 → 11 (stats logic 6, Stats screen 2, MatchResult fixture validation 1). Fixtures: match_flow 28, referee 44, injury 11, stats 10, breakdown 34 — all pass. `tsc`, `eslint`, `prettier` on the new files, and `gen_bridge.js --check` are clean.
+- [x] **Docs:** this section, ADR 0003 M8 update, AGENTS M8 commands, `docs/m8-visual-checklist.md` with 2 screenshots.
+
+**Open for review:**
+- The 3 art tests that wait on the sprite repaint still fail (unchanged since 2026-12-10).
+- Native-device checkpoint not run; the Stats screen has no navigation until M9.
+- `LINE_BREAK_M` = 10 m is an assumption; tune after playtesting.
+
+## Playtest fixes: wild bounces and the kick meter (2026-12-11)
+
+- **Wild bounce:** a spilled kick catch and a tackle fumble set the ball rolling at `KICK_SPILL_SPEED_PX_S` / `FUMBLE_SPILL_SPEED_PX_S` multiplied by px-per-metre a second time (~110 m/s), so it shot off screen. New `AxisHelpers.px_velocity()` fixes both. As a safeguard, a ball that lands or is spilled mid-air never runs on faster than it arrived (× `BALL_BOUNCE_SPEED_DECAY`) nor faster than `BALL_LANDING_MAX_SPEED_MPS` = 12 m/s (this also tames fast cross-field passes that miss).
+- **Kick meter (KIK-20):** the placed-kick meter now only fills: 0 → 100% in `KICK_METER_SWEEP_PERIOD_S` = 0.6 s (the old fill speed), then rolls over to 0 and fills again, instead of running back down.
+- **Soak penalty floor (human decision):** `AI_SOAK_MIN_AVG_PENALTIES` lowered from 0.33 to 0.1 for CPU-only soak matches, because only a user-controlled player can concede ruck offside. The 30-match soak after these fixes: 12.27 points, 0.27 penalties, 0.07 scrum offences, all 30 finished — passes with the new floor.
+- Tests: `test_kick_model` meter test updated; `test_kick_and_hitbox_fixes` gains spill-speed and landing-cap tests (including a CPU-vs-CPU half checking every loose ball).
+
+## Pitch markings and goal posts redrawn (2026-12-11, human request with a guide image)
+
+- `PitchModel.markings()` now describes each line as solid pieces and dashed ranges (`segments_for_line`). New 5 m lines from the goal line; 10 m lines dashed with solid crossings; 5 m lines from touch dashed with a piece across halfway; 15 m lines reduced to hash marks. Grass, stripes, in-goal and pitch dimensions are unchanged.
+- Goal posts stand close to vertical (3° lean out over the in-goal; 11 m uprights, crossbar at 3 m) with a dark outline and blue base padding; their shadow (uprights and crossbar) falls across the in-goal at 30°. From this camera the two uprights line up one behind the other, as in the guide; the shadow shows the H. New palette entries `post_outline`, `post_pad`, `post_shadow`.
+- `test_pitch_model.gd` rewritten to the new layout (12 tests). PRD wording proposed in `docs/prd-change-proposals.md`.
+
+## Sprite frames 40 × 40 → 50 × 50 (2026-12-10, human request)
+
+- `PLAYER_SPRITE_FRAME_*_ART_PX` = 50; feet anchor (25, 50); hitbox rows 25–42. `LEGACY_PLAYER_SPRITE_FRAME_ART_PX` = 40 keeps the retired procedural generator working (it draws at 40 and re-lays).
+- `player_paintable.png` (2550 × 250) and `player_indexed.png` (2550 × 400) were re-laid with `scripts/tools/respace_player_sprites.gd`: every existing frame copied unchanged to the bottom centre of its 50 × 50 cell (offset +5, +10). `player_paintable_grid.png` and `player_paintable_guide.png` were regenerated at 50 × 50 by `tools/make_player_paint_guide.py`.
+- `SPRITE_ART_BODY_PX` stays 32, so players keep their on-screen size with the current art. Raise it to the new body height when the sheet is repainted at the higher resolution.
+- Art-content tests (head box, pixel-count bounds) now use the frame offset / body size. Three art tests currently fail because of the in-progress repaint, not the resize: the head box (repainted heads), the run N feet row (frames 1–2 stop one row above the feet line), and the sheet-vs-atlas check (33 pixels painted after the last import).
+
+## M7 — AI, Injuries, Substitutions, Fatigue (locally complete; awaiting human review)
+
+No `PROMPT_M7.md` existed, so the scope comes from PRD §15 (M7), §9 (AI-01..13), §7.15 (INJ/SUB) and §7.16 (FAT).
+
+**Human decisions (2026-12-08):**
+- **Soak:** 30 CPU-vs-CPU matches with 60 s halves.
+- **Plausible scorelines:** an average of 7–20 total points per match (scaled to 60 s halves).
+- **Infractions:** 1–12 penalties per 80 minutes, scaled to an average of 0.33–4 penalties and ≤ 3.3 scrum offences per soak match.
+- **Tactical menu:** yes — a HUD `SUBS` button plus P / Esc, at stoppages only (SUB-02).
+
+**Exit soak (`run_ai_soak.gd --matches=30 --seed=1`), re-run after the INF-01 playtest fix: PASS.**
+
+| Measure | Result | Target |
+|---|---|---|
+| Matches finished, no stalls | 30 / 30 | all |
+| Average total points | 10.67 (1.73 tries) | 7–20 |
+| Average penalties | 0.33 (all INF-03; CPU players no longer concede ruck offside) | 0.33–4 |
+| Average scrum offences | 0.20 (knock-ons) | ≤ 3.3 |
+| Mean AI update | 0.36 ms per tick | ≤ 2 ms |
+| Injuries / minor knocks / subs per match | 0.50 / 1.17 / 5.8 | — |
+
+Each soak match draws both teams' ratings (55–90, seeded) so it covers mismatches and even games. Scores: 12-0, 0-7, 0-10, 5-12, 5-16, 5-11, 0-8, 5-0, 3-5, 7-0, 7-0, 0-0, 0-5, 17-0, 0-10, 5-5, 0-5, 0-10, 14-5, 0-21, 0-14, 7-12, 10-0, 0-5, 5-0, 0-0, 16-0, 12-0, 0-14, 5-5. The worst single AI tick (21 ms) is OS jitter on the shared cloud VM; the gate is the mean.
+
+- [x] **AI (`scripts/ai/`, PRD 9):**
+  - `AIModel`: pure geometry and decisions (unit-tested). `MatchAI`: drives every player except the user's, on both teams, last in the tick.
+  - **Attack:** carrier runs at the line, steps away from defenders and touch, curves to the posts when clear near the line; passes under pressure to flat receivers (never deeper than 7 m); the 9 distributes from the base at once; clearance kicks deep in the own half; rare chips, grubbers and drop goals (AI-11). Echelon 10-12-13-open wing, blind wing and fullback deep, forward pods 1-2-3 / 4-5-8 / 6-7, two forwards join each ruck from behind (AI-03..06).
+  - **Defence:** a line behind the ball (or 2 m behind the ruck offside line) on the attackers' inside shoulders, advancing at line speed; the nearest chaser and any defender in front within 2.5 m go for the carrier on an intercept course and tackle after a difficulty reaction time (0.35 / 0.2 / 0.1 s); pillars, ruck commitment 1 / 2 / 4 by difficulty; fullback and blind-wing pendulum (AI-07..10, AI-12).
+  - **Contests:** kick receivers and onside chasers; offside team-mates retreat.
+  - **Stamina:** positioning cruises below the sprint threshold; only urgent roles sprint.
+- [x] **Injuries (INJ-01..07):** tackles and head-on bumps (dot < −0.75, strength gap ≥ 25) roll 55 / 30 / 15 none / Minor Knock / Match Injury for the weaker player. Minor Knock: 30 s slower (×0.85), −10 stamina, 1.5× drain. Match Injury: the player goes down, drops the ball, and is replaced at the next whistle (CPU at once; the user's required menu, auto-replaced if closed). No reserves: he leaves and the team plays short (a spare back covers key numbers). World Cup severity 1 / 2 / 3 matches (60 / 30 / 10). Own seeded RNG.
+- [x] **Substitutions (SUB-01..03):** 8 changes from 8 reserves; a replaced player cannot return; the reserve takes the slot (kit, number, formation place) with its own ratings. CPU tactical subs below 35 stamina, one per stoppage, keeping 2 changes for injuries. User: `SUBS` button / P / Esc at stoppages; the match pauses while the menu is open.
+- [x] **Fatigue (FAT-01..05):** exhibition starts at full stamina; World Cup from carried fatigue. `MatchResult.squadUpdates` lists all 46 players: `fatigueEnd` = 100 − end stamina (0 for unused reserves), `newInjuryMatches`, `minutes` (rugby minutes on the pitch while the clock ran).
+- [x] **Fixtures:** 11 in `tests/scenarios/injury/` (minor knock, injury menu and user sub, menu pause, CPU auto-sub, playing short, tactical sub and no return, no menu in open play, squadUpdates fatigue and minutes, World Cup severity, exhibition, injured carrier drops the ball).
+- [x] **Tests:** GUT 176 → 209 (AI model 16, injury / squad 10, integration 7). Fixtures: match_flow 28, referee 44, injury 11, breakdown 34 — all pass.
+- [x] **INF-01 playtest fix (human decision):** incidental offsides at the breakdown are gone. Players getting back onside after a tackle are never penalised, and CPU players never concede ruck offside. Only the user-controlled player concedes it, by making contact with the tackled player (within 2 m) from beyond his ruck line, or by joining from in front. Fixtures: `ref-01` and `ref-02` rewritten for the user-controlled player; new `ref-41` (CPU crossing the line), `ref-42` (user retreating while offside), `ref-43` (CPU joining from in front) and `ref-44` (user contact from onside), none penalised. Referee fixtures 40 → 44.
+- [x] **Docs:** this section, ADR 0003 M7 update, AGENTS M7 commands, `docs/m7-visual-checklist.md` with 8 screenshots.
+
+**Open for review:**
+- Scoring is 10.67 on average; 2 of 30 soak matches finish 0-0. Tuning constants are in `constants.gd` (`AI_LINE_ENGAGE_M`, `AI_TACKLE_ARM_M`, `AI_DEF_CHASERS`, `AI_TACKLE_REACTION_S`).
+- With ruck offside now user-only, CPU-vs-CPU penalties sit right at the 0.33 lower bound (INF-03 only).
+- Native (EAS) checkpoint not run; no commits made.
+
+## M6 — Referee, Penalties, Scrums (locally complete; awaiting human review)
+
+No `PROMPT_M6.md` existed, so the scope comes from PRD §15 (M6) and §7.12–7.14.
+
+**Human decisions (2026-12-08):**
+- **Referee:** the player sprite sheet in a neutral black kit.
+- **Scrum pose:** packs reuse the `ruck_bind` pose.
+- **Kick for touch:** the user uses hold-to-charge (Mode B).
+- **Verification:** fixtures only; no 100-match soak. This overrides the AGENTS.md soak rule for M6. A 12-match sanity soak was still run: `--matches=12 --seed=5` → 0 failures, and it reached `PENALTY_AWARDED`, `PENALTY_OPTIONS`, `KICK_TERRITORY`, `KICK_AT_GOAL`, `SCRUM_SETUP` and `SCRUM_RESOLUTION` in normal play.
+
+- [x] **State machine (PRD 7.3):**
+  - New states: `PENALTY_AWARDED`, `PENALTY_OPTIONS`, `MARK_CALLED`, `FREE_KICK_OPTIONS`, `KICK_AT_GOAL`, `KICK_TERRITORY`, `TAP` and `SCRUM_RESOLUTION` (25 states).
+  - The live states whistle to `PENALTY_AWARDED` or `SCRUM_SETUP`.
+  - Advantage is a referee sub-state inside live play (ADR 0003 M6 update).
+  - The full 25 × 25 table test still covers every pair.
+- [x] **`RefereeManager` / `RefereeModel` (INF-01..12):**
+  - **INF-01 ruck offside:**
+    - Each team's line is the hindmost foot of its breakdown players (bound players plus its grounded tackled player or tackler), or BP.x if it has none.
+    - Crossing the line from onside, or joining from the front (judged before the bind snap), is a penalty.
+    - The lines are drawn faintly in team colours during every breakdown.
+  - **INF-02 kick chase:**
+    - Team-mates ahead of the kicker are offside.
+    - They are put onside when the kicker or an onside team-mate draws level, or when the receiver carries 5 m, passes or kicks.
+    - Entering 10 m of the receiver (or of the landing point once the ball is down) is a penalty, and so is touching the ball while offside.
+  - **INF-03 not rolling away:** the tackler still in the ruck channel at 1.5 s when the 9 reaches the ball is penalised, with the mark at BP.
+  - **INF-04 forward pass and knock-on:** both lead to a scrum to the opposition.
+    - **Forward pass:** a safeguard; the PAS-06 clamp still prevents these in play.
+    - **Knock-on:** any forward spill from a failed catch, kick catch or tackle fumble.
+  - **INF-05 tackle fumbles:** described below.
+  - **INF-10 advantage:**
+    - Shows `<OFFENCE>` and `ADVANTAGE <TEAM>`.
+    - It is gained by a 10 m carry from the mark, a kick landing 10 m beyond it, or a score.
+    - The referee whistles when the offending team gains possession, the 6 s run out, or the ball goes dead. A kick to touch beyond the mark counts as gained.
+    - A penalty offence by the same team supersedes a scrum offence. An offence by the non-offending team brings play back to the first offence.
+  - **INF-11:** each whistle pauses for 1.2 s while the referee shows a whistle icon and an arm signal toward the team awarded the restart.
+  - **INF-12:** all of this runs only inside a real match, with its own seeded RNG (match seed + 7919).
+- [x] **INF-05 tackle fumbles [ASSUMPTION]:**
+  - p = 0.03 + 0.004 × max(0, tackler strength − carrier strength) − 0.0006 × (carrier agility − 50), clamped to 0–0.3.
+  - Both players go down briefly and get up; no breakdown forms.
+  - The ball spills along the line of the hit (from the lunge start) ± 70°. A forward spill is a knock-on.
+- [x] **Penalties and free kicks (PEN-01..04, FRM-05):**
+  - **Menu:** a touch menu (keys 1–4 on desktop) pauses the clock (PEN-02).
+  - **Options:**
+    - **Kick at goal:** offered only within 30 + 0.3 × kicking and 60°. The user kicks it with the meter; the CPU kick uses `cpu_goal_probability`. Success scores 3 and the conceding team kicks off.
+    - **Kick for touch:** hold-to-charge from the mark. Directly into touch, the kicking team throws; a bounce first means the opponents throw (TCH-02). In play, the kick-chase rules apply.
+    - **Tap:** by the 9.
+    - **Scrum:** with the non-offending team's feed.
+  - **Layout:** the kicker at the mark and team-mates behind; opponents 10 m back, or on their try line if closer.
+  - **CPU choice (AI-11):** tap within 10 m of the try line; kick at goal when in range and p ≥ 0.5; otherwise touch.
+  - **Marks (PEN-03):**
+    - A clean catch on the full of an open-play kick inside the catcher's own 22 opens a 1 s `MARK` contextual action. The CPU calls it with p = 0.30/0.55/0.80 by difficulty.
+    - Play stops for a free kick: kick (to touch on the full means the opponents throw), tap or scrum. There is no goal option.
+- [x] **Scrums (SCM-01..05, FRM-04):**
+  - `scrum_feeding.json` and `scrum_defending.json`: 3-4-1 packs face to face at the mark, the feeding 9 by the tunnel, backs at least 5 m behind the No. 8. The mark is kept 5 m from touch and the try lines.
+  - Sequence: 1.2 s whistle, setup jog of up to 3 s, a 3 s bind in the `ruck_bind` pose, then the result.
+  - The feed wins with p = clamp(0.80 + 0.005 × Δ stamina-adjusted pack strength, 0.55, 0.95). The winning 9 gets the ball at the base, and the user controls their 9.
+  - Scrums won and lost, and lineouts won and lost, are counted in `MatchFlow.set_piece_stats` for M8. `TeamMatchStats` is still emitted empty because its schema requires all 13 fields.
+  - Real scrums replaced the M5 stub. `mf-15` was updated to expect `SCRUM_RESOLUTION`; it is now `mf-15-short-kickoff-scrum.json`.
+- [x] **Referee figure:** `RefereeView` trails the ball on the defended side of the team in possession. It is visual only and never collides or counts.
+- [x] **Input:**
+  - PASS, the contextual action and new kicks are blocked while the flow owns a set piece.
+  - The penalty kick for touch accepts only KICK.
+  - The contextual button shows `MARK` during its window.
+- [x] **Dev tools:**
+  - 40 referee fixtures in `godot/tests/scenarios/referee/` (`ref-01`…`ref-40`), listed in DevMain → **Match Flow + Referee Scenarios**.
+  - `run_match_flow_scenarios.gd -- --dir=referee|match_flow|all [--only=] [--verbose]`.
+  - Cheats: F9 gives a penalty, and F10 a scrum, to the team in possession.
+  - `capture_m6_screenshots.gd` captures 13 shots into `docs/screenshots/m6` (see `docs/m6-visual-checklist.md`).
+- [x] **Tests:**
+  - **176 GUT tests pass**, including `test_referee_models.gd` (13 tests) and `test_referee_integration.gd` (7 tests).
+  - The integration tests cover: all 40 referee fixtures; the user menu and clock pause; the advantage status; the MARK window; the referee signal and ruck lines; set-piece counts; and that dev modes stay free of the referee.
+  - All 28 match-flow fixtures and all M1–M5 tests still pass.
+- **Exit criteria (PRD §15 M6), each with a fixture:**
+  - **Every infraction:** INF-01 crossing and joining from the front (plus legal join and standing-offside controls); INF-02 standing in the zone, put onside by the kicker, the receiver's 5 m carry, and approaching the receiver; INF-03 penalised and rolled away; INF-04 knock-on, backward spill, forward pass; INF-05 fumbles forward and backward.
+  - **Advantage gained and lost:** gained by territory or a try; lost through the offender regathering, time expiring, or the whistle after time ending the half; non-offender infringing.
+  - **Each penalty option:** goal scored and missed, touch on the full and bounced, tap, scrum; plus the menu, range/angle exclusions and CPU choices.
+  - **Marks:** called, not called, free kick to touch, tap, CPU mark.
+  - **Scrums:** won and lost.
+
+### M6 decisions and assumptions to confirm
+
+- **Whistle after time:** a whistle after the clock has expired ends the period instead of awarding the restart (PRD MAT-03 lists penalties and knock-ons as dead-ball moments). Real rugby would let the penalty be taken; confirm.
+- **Missed penalty goal:** treated as kicked dead, so the defenders take a 22 m drop-out.
+- **INF-01:** only crossing from onside, or joining from the front, is penalised. A player already offside when the ruck forms is not penalised for standing still; AI retreat arrives in M7.
+- **INF-02 grace:** the 10 m zone around the landing point applies only once the ball is down (or played), so chasers get the flight time to be put onside.
+- **INF-03 obstruction:** this is "the 9 is within `PICKUP_RADIUS` of the ball while the tackler is still in the channel"; the "path blocked" variant is not modelled separately.
+- **Tackler overshoot:** at contact the M4 tackle leaves the tackler slightly past the tackled player. The tackler's grounded position therefore sets its team's ruck line, as the PRD specifies.
+- **Marks from restarts:** none (kickoff and drop-out catches are not marks).
+- **Scrum visuals:** 16 bound sprites at real-world spacing overlap; a dedicated `scrum_bind` pose or wider spacing can come with art polish.
+- **Thresholds:** the CPU mark probabilities, fumble constants and CPU penalty thresholds are `[ASSUMPTION]` values in `constants.gd`.
+
+### M6 constants
+
+`OFFSIDE_TOLERANCE_M 0.5`, `RUCK_OFFSIDE_TOLERANCE_M 0.5`, `KICK_CHASE_RADIUS_M 10`, `KICK_CHASE_RECEIVER_CARRY_M 5`, fumble `0.03 / 0.004 / 0.0006` (clamp 0–0.3, spill 90 px/s ± 70°, 0.9 s down), `ADVANTAGE_S 6`, `ADVANTAGE_GAIN_M 10`, `WHISTLE_PAUSE_S 1.2`, `REFEREE_SIGNAL_S 1.6`, `PEN_RETREAT_M 10`, `CPU_PEN_GOAL_MIN_PROBABILITY 0.5`, `CPU_PEN_TAP_TRY_LINE_M 10`, `MARK_WINDOW_S 1.0`, CPU mark 0.30/0.55/0.80, `SCRUM_ANIMATION_S 3`, scrum p 0.80 ± 0.005/pt (0.55–0.95), scrum marks 5 m from touch and the try lines, backs 5 m behind the No. 8.
+
 ## M5 — Match Flow (locally complete with the full-match exit criterion bypassed; awaiting human review)
 
 No `PROMPT_M5.md` existed, so the scope was derived from PRD §15 and §7 in `docs/m5-plan.md`.
@@ -66,9 +286,17 @@ No `PROMPT_M5.md` existed, so the scope was derived from PRD §15 and §7 in `do
   - Passes, lineout throws, spills, drop-goal bounces and a still ball never spin.
 - **Tests:** `test_ball_spin_and_head_sprites.gd` (6 tests).
 
+### Hand-painted player sprites (2026-12-07)
+- **Source of truth:** the player art is now painted by hand in `art/players/player_paintable.png`, a normal colour PNG. All 51 animation columns × 5 directions are paintable, including the tackle, fall, ruck, get-up, fend, sidestep and dive poses.
+- **Import:** `PlayerPaintSheet` / `import_player_paintable.gd` convert the sheet into the alpha-indexed game atlas and mirror SW/W/NW. Any off-palette or semi-transparent pixel is rejected with its animation, frame, direction and position. You can import from the command line, from the Dev menu button, or from the Sprite Viewer's "Import painted sheet + reload" button.
+- **Supporting files:** `player_palette.gpl` (36 named slot colours), a grid overlay and a labelled guide image.
+- **Generator retired:** `generate_player_atlas.gd` refuses to run while the painted sheet exists.
+- **Docs:** `docs/sprite-painting.md`.
+- **Tests:** `test_player_paint_sheet.gd` (7 tests). These include the check that the committed sheet and the game atlas are in sync.
+
 ### M5 constants
 
-`OVERRUN_MAX_S 10`, `EXTRA_TIME_PERIOD_S 60`, `HALF_TIME_BREAK_S 3`, `SETUP_MAX_S 3`, `TRY_DIVE_S 0.35`, `TRY_DIVE_DISTANCE_M 1.2`, `SCORE_CELEBRATION_S 1.5`, `BALL_IN_TOUCH_PAUSE_S 1`, `SCRUM_STUB_PAUSE_S 1.5`, `CPU_SET_PIECE_DELAY_S 0.8`, CPU kickoff depth 15–30 m (±15 m lateral), CPU drop-out depth 25–40 m, lineout jumpers #4/#5/#6 at 6/9/12 m, lineout chances 0.90/0.80/0.70, `SHOOTOUT_KICKS_EACH 3` from 22 m.
+`OVERRUN_MAX_S 10`, `EXTRA_TIME_PERIOD_S 60`, `HALF_TIME_BREAK_S 3`, `SETUP_MAX_S 3`, `TRY_DIVE_S 0.35`, `TRY_DIVE_DISTANCE_M 1.2`, `SCORE_CELEBRATION_S 1.5`, `BALL_IN_TOUCH_PAUSE_S 1`, `CPU_SET_PIECE_DELAY_S 0.8`, CPU kickoff depth 15–30 m (±15 m lateral), CPU drop-out depth 25–40 m, lineout jumpers #4/#5/#6 at 6/9/12 m, lineout chances 0.90/0.80/0.70, `SHOOTOUT_KICKS_EACH 3` from 22 m.
 
 CPU goal probability: `clamp(0.55 + 0.004·(kicking − 50) − 0.008·max(d − 15, 0) − 0.004·|angle°| + {easy −0.08, hard +0.08}, 0.10, 0.95)`.
 

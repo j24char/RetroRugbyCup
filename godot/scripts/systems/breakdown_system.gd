@@ -197,6 +197,8 @@ func can_join(player: RugbyPlayer) -> bool:
 func join(player: RugbyPlayer) -> bool:
 	if not can_join(player):
 		return false
+	# INF-01: the referee judges the join from where the player was before the bind snap.
+	offside_gate.on_join(player, self, player.position_m())
 	player.set_body_state(PlayerStates.RUCK_BOUND)
 	player.drain_stamina(MatchConstants.STAMINA_COST_RUCK_JOIN)
 	var to_bp: Vector2 = model.bp_m - player.position_m()

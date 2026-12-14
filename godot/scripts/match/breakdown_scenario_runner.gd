@@ -56,8 +56,9 @@ static func _apply_attributes(player: RugbyPlayer, data: Dictionary) -> void:
 	player.current_stamina = float(attributes.get("currentStamina", 100.0))
 
 static func _place(player: RugbyPlayer, data: Dictionary, attack_dir: int) -> void:
-	player.set_body_state(PlayerStates.IDLE)
 	player.is_injured = false
+	player.off_field = false
+	player.set_body_state(PlayerStates.IDLE)
 	player.global_position = PitchModel.meters_to_px(_vec(data.get("positionM"), MatchConstants.BRK_TEST_CARRIER_START_M))
 	var velocity_mps: Vector2 = _vec(data.get("velocityMps"))
 	player.velocity = AxisHelpers.m_to_px_dir(velocity_mps.normalized(), velocity_mps.length()) if not velocity_mps.is_zero_approx() else Vector2.ZERO
@@ -75,6 +76,9 @@ static func apply(controller: MatchController, fixture: Dictionary) -> bool:
 	if fixture.is_empty() or controller.home_team == null or controller.away_team == null:
 		push_error("DEV-05: Breakdown scenario requires a loaded match and fixture")
 		return false
+	# M4 fixtures run without the match flow and its referee (M6), whatever ran before.
+	if controller.match_flow != null and controller.match_flow.enabled:
+		controller.match_flow.stop()
 	var attack_dir: int = -1 if int(fixture["attackDir"]) < 0 else 1
 	var attack_side: String = str(fixture.get("attackTeam", "home"))
 	var defense_side: String = "away" if attack_side == "home" else "home"
@@ -93,8 +97,9 @@ static func apply(controller: MatchController, fixture: Dictionary) -> bool:
 	for player: RugbyPlayer in controller.players:
 		var direction: int = attack_dir if player.team_side == attack_side else -attack_dir
 		player.attack_dir = direction
-		player.set_body_state(PlayerStates.IDLE)
 		player.is_injured = false
+		player.off_field = false
+		player.set_body_state(PlayerStates.IDLE)
 		player.velocity = Vector2.ZERO
 		player.set_move_command(Vector2.ZERO, 0.0)
 		_apply_attributes(player, {})

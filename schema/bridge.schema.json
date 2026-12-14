@@ -55,9 +55,13 @@
     },
     "PlayerMatchStats": {
       "type": "object",
-      "required": ["tryAssists", "metersGained", "carries", "passesCompleted", "tacklesMade", "tacklesMissed", "lineBreaks", "turnoversWon", "minutesPlayed"],
+      "required": ["tries", "tryAssists", "conversionsMade", "conversionsAttempted", "penaltyGoalsMade", "penaltyGoalsAttempted", "dropGoals", "metersGained", "carries", "passesCompleted", "tacklesMade", "tacklesMissed", "lineBreaks", "turnoversWon", "penaltiesConceded", "minutesPlayed"],
       "properties": {
-        "tryAssists": { "type": "integer" }, "metersGained": { "type": "number" },
+        "tries": { "type": "integer" }, "tryAssists": { "type": "integer" },
+        "conversionsMade": { "type": "integer" }, "conversionsAttempted": { "type": "integer" },
+        "penaltyGoalsMade": { "type": "integer" }, "penaltyGoalsAttempted": { "type": "integer" },
+        "dropGoals": { "type": "integer" }, "penaltiesConceded": { "type": "integer" },
+        "metersGained": { "type": "number" },
         "carries": { "type": "integer" }, "passesCompleted": { "type": "integer" },
         "tacklesMade": { "type": "integer" }, "tacklesMissed": { "type": "integer" },
         "lineBreaks": { "type": "integer" }, "turnoversWon": { "type": "integer" },

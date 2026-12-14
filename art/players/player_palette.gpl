@@ -1,0 +1,40 @@
+GIMP Palette
+Name: RetroRugbyCup players
+Columns: 3
+# Paint only with these colours. Each one is a palette slot the game recolours.
+ 26  28  36	01 outline
+154 164 176	02 outline_highlight
+ 59  42  32	03 hair_1_shadow
+107  74  51	04 hair_1_base
+156 115  80	05 hair_1_highlight
+ 90  46  94	06 hair_2_shadow
+138  74 143	07 hair_2_base
+191 122 196	08 hair_2_highlight
+ 31  92  92	09 hair_3_shadow
+ 47 143 143	10 hair_3_base
+111 201 196	11 hair_3_highlight
+107  32  32	12 facial_1_shadow
+163  56  56	13 facial_1_base
+217 112 106	14 facial_1_highlight
+ 46  90  46	15 facial_2_shadow
+ 76 140  76	16 facial_2_base
+140 196 140	17 facial_2_highlight
+138  90  60	18 skin_shadow
+201 143 102	19 skin_base
+240 197 156	20 skin_highlight
+ 14  42 110	21 primary_shadow
+ 31  79 194	22 primary_base
+110 149 240	23 primary_highlight
+140 140 128	24 secondary_shadow
+200 200 188	25 secondary_base
+255 255 240	26 secondary_highlight
+ 48  56  74	27 shorts_shadow
+ 74  86 110	28 shorts_base
+112 126 152	29 shorts_highlight
+160 160  64	30 socks_shadow
+224 224 112	31 socks_base
+122  62   0	32 boots_shadow
+184 106  16	33 boots_base
+176 138  42	34 ball_shadow
+216 180  80	35 ball_base
+244 220 140	36 ball_highlight

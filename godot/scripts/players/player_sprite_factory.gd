@@ -52,6 +52,8 @@ static func state_animation(state: String) -> String:
 			return "ruck_bind"
 		PlayerStates.GETTING_UP:
 			return "get_up"
+		PlayerStates.INJURED_DOWN:
+			return "grounded_ruck"
 	return ""
 
 static func load_texture() -> Texture2D:

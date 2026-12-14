@@ -13,10 +13,12 @@ const GROUNDED_TACKLER: String = "grounded_tackler"
 const GROUNDED_ROLLED: String = "grounded_rolled"
 const RUCK_BOUND: String = "ruck_bound"
 const GETTING_UP: String = "getting_up"
+# M7 INJ-04: a Match Injury; the player stays down, out of play, until substituted.
+const INJURED_DOWN: String = "injured_down"
 
 const ALL: Array[String] = [
 	IDLE, RUNNING, CARRYING, TACKLING, STUMBLING,
-	GROUNDED_TACKLED, GROUNDED_TACKLER, GROUNDED_ROLLED, RUCK_BOUND, GETTING_UP
+	GROUNDED_TACKLED, GROUNDED_TACKLER, GROUNDED_ROLLED, RUCK_BOUND, GETTING_UP, INJURED_DOWN
 ]
 
 static func is_grounded(state: String) -> bool:
