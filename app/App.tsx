@@ -1,76 +1,72 @@
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+// RetroRugbyCup app shell: title screen, menus, saves and menu music, around the match view.
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { BackHandler, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as ScreenOrientation from "expo-screen-orientation";
-import { WebView, WebViewMessageEvent } from "react-native-webview";
-import { GodotBridge } from "./src/bridge/GodotBridge";
-import type { MatchConfig } from "./src/types/bridge";
+import { useFonts } from "expo-font";
+import { PressStart2P_400Regular } from "@expo-google-fonts/press-start-2p";
+import { useMenuMusic } from "./src/audio/useMenuMusic";
+import {
+  DEFAULT_EXHIBITION,
+  buildExhibitionConfig,
+  type ExhibitionSetup,
+} from "./src/data/matchConfig";
+import {
+  INITIAL_STACK,
+  currentRoute,
+  musicWanted,
+  navReducer,
+  type Route,
+} from "./src/state/navigation";
+import {
+  createMemoryStore,
+  loadGame,
+  loadSettings,
+  newExhibitionGame,
+  newWorldCupGame,
+  saveGame,
+  saveSettings,
+  type KeyValueStore,
+  type SavedGame,
+  type Settings,
+} from "./src/state/save";
+import { openSqliteStore } from "./src/state/sqliteStore";
+import { FONT_FAMILY, COLORS } from "./src/theme";
+import ExhibitionSetupScreen from "./src/screens/ExhibitionSetupScreen";
+import MainMenuScreen from "./src/screens/MainMenuScreen";
+import MatchScreen from "./src/screens/MatchScreen";
+import NationSelectScreen from "./src/screens/NationSelectScreen";
+import NewGameScreen from "./src/screens/NewGameScreen";
+import RosterScreen from "./src/screens/RosterScreen";
+import SettingsScreen from "./src/screens/SettingsScreen";
+import StatsScreen from "./src/screens/StatsScreen";
+import TeamsScreen from "./src/screens/TeamsScreen";
+import TitleScreen from "./src/screens/TitleScreen";
+import WorldCupHubScreen from "./src/screens/WorldCupHubScreen";
 
-const bridge = new GodotBridge();
-
-const helloConfig: MatchConfig = {
-  seed: 1,
-  mode: "exhibition",
-  matchType: "friendly",
-  halfLengthSeconds: 180,
-  difficulty: "normal",
-  userSide: "home",
-  home: {
-    id: "home",
-    name: "Auckland",
-    nationCode: "NZ",
-    primaryColor: "#16213E",
-    secondaryColor: "#FFFFFF",
-    starters: [],
-    bench: [],
-    primaryKickerId: "home-10",
-  },
-  away: {
-    id: "away",
-    name: "Sydney",
-    nationCode: "AU",
-    primaryColor: "#D8A52B",
-    secondaryColor: "#FFFFFF",
-    starters: [],
-    bench: [],
-    primaryKickerId: "away-10",
-  },
-};
-
-const godotHtml = `
-<!doctype html><html><body style="margin:0;background:#2f8f46;overflow:hidden">
-<canvas id="pitch" style="width:100vw;height:100vh"></canvas>
-<script>
-const canvas=document.getElementById('pitch'),ctx=canvas.getContext('2d');
-let paused=false,home='Auckland',away='Sydney',x=120,dir=1;
-function send(type,payload){window.ReactNativeWebView.postMessage(JSON.stringify({type,payload}))}
-function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
-addEventListener('resize',resize);resize();
-function loop(){
- if(!paused){x+=dir*2;if(x>canvas.width-30||x<30)dir=-dir}
- ctx.fillStyle='#2f8f46';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.strokeStyle='#f4f1dc';ctx.lineWidth=3;
- ctx.beginPath();ctx.moveTo(canvas.width/2,0);ctx.lineTo(canvas.width/2,canvas.height);ctx.stroke();
- ctx.setLineDash([12,12]);ctx.beginPath();ctx.moveTo(canvas.width*0.4,0);ctx.lineTo(canvas.width*0.4,canvas.height);ctx.stroke();
- ctx.setLineDash([]);ctx.fillStyle='#f4f1dc';ctx.font='18px monospace';ctx.fillText(home+' vs '+away,16,28);
- ctx.beginPath();ctx.arc(x,canvas.height/2,12,0,Math.PI*2);ctx.fillStyle='#c85b35';ctx.fill();
- requestAnimationFrame(loop)
+function openStore(): KeyValueStore {
+  try {
+    return openSqliteStore();
+  } catch (error) {
+    // Never block the menus on storage: fall back to an in-memory store for this session.
+    console.warn("Saving is unavailable this session", error);
+    return createMemoryStore();
+  }
 }
-loop();send('engine.ready',{version:'godot-html5-m0'});
-window.receiveCommand=(message)=>{const c=typeof message==='string'?JSON.parse(message):message;
- if(c.type==='match.start'){home=c.payload.home.name;away=c.payload.away.name;send('match.stats',{possession:{home:50,away:50},territory:{home:50,away:50}})}
- if(c.type==='match.pause')paused=true;
- if(c.type==='match.resume')paused=false;
-};
-</script></body></html>`;
+
+const newSeed = () => Math.floor(Math.random() * 2147483647);
 
 export default function App() {
-  const [status, setStatus] = useState("Waiting for engine");
-  const [initialCommand, setInitialCommand] = useState<Record<
-    string,
-    unknown
-  > | null>(null);
-  const [engineKey, setEngineKey] = useState(0);
+  const [fontsLoaded] = useFonts({ [FONT_FAMILY]: PressStart2P_400Regular });
+  const store = useMemo(openStore, []);
+  const [stack, dispatch] = useReducer(navReducer, INITIAL_STACK);
+  const [savedGame, setSavedGame] = useState<SavedGame | null>(() =>
+    loadGame(store),
+  );
+  const [settings, setSettings] = useState<Settings>(() => loadSettings(store));
+  const route = currentRoute(stack);
+
+  useMenuMusic(musicWanted(route, settings.musicOn));
 
   useEffect(() => {
     void ScreenOrientation.lockAsync(
@@ -78,80 +74,152 @@ export default function App() {
     );
   }, []);
 
-  const onMessage = ({ nativeEvent }: WebViewMessageEvent) => {
-    const event = JSON.parse(nativeEvent.data) as {
-      type: "engine.ready" | "match.stats";
-      payload: Record<string, unknown>;
-    };
-    bridge.receiveEvent(event);
-  };
+  const push = useCallback(
+    (next: Route) => dispatch({ type: "push", route: next }),
+    [],
+  );
+  const back = useCallback(() => dispatch({ type: "back" }), []);
+  const toMenu = useCallback(
+    (then?: Route) =>
+      dispatch({
+        type: "reset",
+        routes: then ? [{ name: "menu" }, then] : [{ name: "menu" }],
+      }),
+    [],
+  );
 
   useEffect(() => {
-    bridge.onEvent((event) => {
-      if (event.type === "engine.ready")
-        setStatus(`Ready: ${String(event.payload.version)}`);
-      if (event.type === "match.stats")
-        setStatus("Match started: dummy stats received");
-    });
-  }, []);
+    const subscription = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        if (route.name === "title" || route.name === "menu") {
+          return false; // let Android close the app
+        }
+        dispatch({ type: "back" });
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [route.name]);
 
-  const send = (
-    type: "match.start" | "match.pause" | "match.resume",
-    payload: MatchConfig | null = null,
-  ) => {
-    const command = payload ? { type, payload } : { type, payload: null };
-    setInitialCommand(command);
-    setEngineKey((value) => value + 1);
+  const store_ = (game: Parameters<typeof saveGame>[1]) =>
+    setSavedGame(saveGame(store, game));
+
+  const startExhibition = (setup: ExhibitionSetup) => {
+    store_(newExhibitionGame(setup));
+    push({ name: "match", config: buildExhibitionConfig(setup, newSeed()) });
+  };
+
+  const continueGame = () => {
+    if (savedGame?.mode === "world_cup") {
+      toMenu({ name: "worldCupHub" });
+    } else if (savedGame?.mode === "exhibition") {
+      toMenu({ name: "exhibition" });
+    }
+  };
+
+  if (!fontsLoaded) {
+    return <View style={styles.loading} />;
+  }
+
+  const renderRoute = () => {
+    switch (route.name) {
+      case "title":
+        return <TitleScreen onStart={() => toMenu()} />;
+      case "menu":
+        return (
+          <MainMenuScreen
+            savedGame={savedGame}
+            onContinue={continueGame}
+            onNewGame={() => push({ name: "newGame" })}
+            onTeams={() => push({ name: "teams" })}
+            onStats={() => push({ name: "stats" })}
+            onSettings={() => push({ name: "settings" })}
+          />
+        );
+      case "newGame":
+        return (
+          <NewGameScreen
+            hasSave={savedGame !== null}
+            onExhibition={() => push({ name: "exhibition" })}
+            onWorldCup={() => push({ name: "nationSelect" })}
+            onBack={back}
+          />
+        );
+      case "exhibition":
+        return (
+          <ExhibitionSetupScreen
+            initial={
+              savedGame?.mode === "exhibition" && savedGame.exhibition
+                ? savedGame.exhibition
+                : DEFAULT_EXHIBITION
+            }
+            onKickOff={startExhibition}
+            onBack={back}
+          />
+        );
+      case "nationSelect":
+        return (
+          <NationSelectScreen
+            onConfirm={(nationCode) => {
+              store_(newWorldCupGame(nationCode, newSeed()));
+              toMenu({ name: "worldCupHub" });
+            }}
+            onViewSquad={(nationCode) => push({ name: "roster", nationCode })}
+            onBack={back}
+          />
+        );
+      case "worldCupHub":
+        return savedGame?.worldCup ? (
+          <WorldCupHubScreen
+            progress={savedGame.worldCup}
+            onViewSquad={(nationCode) => push({ name: "roster", nationCode })}
+            onMainMenu={() => toMenu()}
+          />
+        ) : (
+          <MainMenuFallback onMenu={() => toMenu()} />
+        );
+      case "teams":
+        return (
+          <TeamsScreen
+            onOpen={(nationCode) => push({ name: "roster", nationCode })}
+            onBack={back}
+          />
+        );
+      case "roster":
+        return <RosterScreen nationCode={route.nationCode} onBack={back} />;
+      case "stats":
+        return <StatsScreen history={[]} onBack={back} />;
+      case "settings":
+        return (
+          <SettingsScreen
+            settings={settings}
+            onChange={(next) => {
+              saveSettings(store, next);
+              setSettings(next);
+            }}
+            onBack={back}
+          />
+        );
+      case "match":
+        return <MatchScreen config={route.config} onQuit={back} />;
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.toolbar}>
-        <Text style={styles.status}>{status}</Text>
-        <Pressable
-          style={styles.button}
-          onPress={() => send("match.start", helloConfig)}
-        >
-          <Text>Start</Text>
-        </Pressable>
-        <Pressable style={styles.button} onPress={() => send("match.pause")}>
-          <Text>Pause</Text>
-        </Pressable>
-        <Pressable style={styles.button} onPress={() => send("match.resume")}>
-          <Text>Resume</Text>
-        </Pressable>
-      </View>
-      <WebView
-        key={engineKey}
-        source={{
-          html: godotHtml.replace(
-            "</script></body></html>",
-            `window.initialCommand=${JSON.stringify(initialCommand ?? null)};if(window.initialCommand)window.receiveCommand(window.initialCommand);</script></body></html>`,
-          ),
-        }}
-        onMessage={onMessage}
-        style={styles.engine}
-      />
-      <StatusBar style="light" />
+    <View style={styles.app}>
+      {renderRoute()}
+      <StatusBar hidden />
     </View>
   );
 }
 
+function MainMenuFallback({ onMenu }: { onMenu: () => void }) {
+  useEffect(onMenu, [onMenu]);
+  return null;
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#101820" },
-  toolbar: {
-    height: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  status: { flex: 1, color: "#FFFFFF", fontSize: 14 },
-  button: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "#F4F1DC",
-    borderRadius: 4,
-  },
-  engine: { flex: 1 },
+  app: { flex: 1, backgroundColor: COLORS.background },
+  loading: { flex: 1, backgroundColor: COLORS.background },
 });

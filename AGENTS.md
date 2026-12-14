@@ -115,6 +115,7 @@ npm test            # Jest
 npm run format:check
 npx expo run:ios    # dev build (not Expo Go)
 npx expo run:android
+npx expo prebuild --platform android --clean   # after adding a native module or changing app.json plugins (android/ is generated)
 
 # Schema / codegen (from repo root)
 npm run gen:bridge

@@ -297,9 +297,11 @@ func _add_gameplay_button(button_name: String, caption: String) -> void:
 		_kick_meter = KickMeter.new()
 		_kick_meter.name = "KickMeter"
 		_kick_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_kick_meter.visible = false
 		button.add_child(_kick_meter)
 		_kick_type_label = Label.new()
 		_kick_type_label.name = "KickTypeLabel"
+		_kick_type_label.visible = false
 		_kick_type_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_kick_type_label.add_theme_font_size_override("font_size", MatchConstants.GAMEPLAY_BUTTON_FONT_SIZE)
 		_kick_type_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.86))

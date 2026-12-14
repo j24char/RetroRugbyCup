@@ -1,7 +1,9 @@
-// M8 (PRD 11.4 "Stats"): match history and cumulative leaders. The screen is not yet
-// reachable from a menu; the main menu (M9) and World Cup hub (M10) will open it with
-// the saved history.
-import { FlatList, StyleSheet, Text, View } from "react-native";
+// M8 (PRD 11.4 "Stats"): match history and cumulative leaders, opened from the main menu.
+// Match history is saved once matches report results (M9).
+import { FlatList, StyleSheet, View } from "react-native";
+import { PixelText } from "../components/PixelText";
+import { ScreenFrame } from "../components/ScreenFrame";
+import { COLORS } from "../theme";
 import {
   aggregatePlayers,
   leaders,
@@ -17,14 +19,15 @@ export interface StatsScreenProps {
   history: MatchRecord[];
   /** When set, leaders cover only this tournament's matches. */
   tournamentId?: string;
+  onBack: () => void;
 }
 
 export const LEADER_COUNT = 5;
 
 export const LEADER_TABLES: { stat: StatKey; title: string; unit: string }[] = [
-  { stat: "tries", title: "Tries", unit: "" },
-  { stat: "tacklesMade", title: "Tackles", unit: "" },
-  { stat: "metersGained", title: "Metres", unit: " m" },
+  { stat: "tries", title: "TRIES", unit: "" },
+  { stat: "tacklesMade", title: "TACKLES", unit: "" },
+  { stat: "metersGained", title: "METRES", unit: " M" },
 ];
 
 export interface LeaderTable {
@@ -57,34 +60,38 @@ function MatchCard({ record }: { record: MatchRecord }) {
   const scorers = tryScorers(record);
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>
+      <PixelText>
         {record.homeName} {record.result.home.points} -{" "}
         {record.result.away.points} {record.awayName}
-      </Text>
-      <Text style={styles.muted}>
-        {record.playedAt.slice(0, 10)} · {record.mode}
-      </Text>
+      </PixelText>
+      <PixelText size="small" color={COLORS.muted}>
+        {record.playedAt.slice(0, 10)} - {record.mode}
+      </PixelText>
       {scorers.length > 0 && (
-        <Text style={styles.body}>
-          Tries:{" "}
+        <PixelText size="small">
+          TRIES:{" "}
           {scorers
             .map((scorer) =>
               scorer.tries > 1
-                ? `${scorer.name} ×${scorer.tries}`
+                ? `${scorer.name} x${scorer.tries}`
                 : scorer.name,
             )
             .join(", ")}
-        </Text>
+        </PixelText>
       )}
       {matchSummary(record)
         .slice(1)
         .map((line) => (
           <View key={line.label} style={styles.row}>
-            <Text style={[styles.body, styles.cell]}>{line.home}</Text>
-            <Text style={[styles.muted, styles.label]}>{line.label}</Text>
-            <Text style={[styles.body, styles.cell, styles.right]}>
+            <PixelText size="small" style={styles.cell}>
+              {line.home}
+            </PixelText>
+            <PixelText size="small" color={COLORS.muted} style={styles.label}>
+              {line.label}
+            </PixelText>
+            <PixelText size="small" style={[styles.cell, styles.right]}>
               {line.away}
-            </Text>
+            </PixelText>
           </View>
         ))}
     </View>
@@ -96,12 +103,16 @@ function Leaders({ tables }: { tables: LeaderTable[] }) {
     <View style={styles.leaders}>
       {tables.map((table) => (
         <View key={table.title} style={styles.leaderTable}>
-          <Text style={styles.cardTitle}>{table.title}</Text>
-          {table.rows.length === 0 && <Text style={styles.muted}>—</Text>}
+          <PixelText>{table.title}</PixelText>
+          {table.rows.length === 0 && (
+            <PixelText size="small" color={COLORS.muted}>
+              -
+            </PixelText>
+          )}
           {table.rows.map((row, index) => (
-            <Text key={row.id} style={styles.body}>
+            <PixelText key={row.id} size="small">
               {index + 1}. {row.name} ({row.teamName}) {row.value}
-            </Text>
+            </PixelText>
           ))}
         </View>
       ))}
@@ -112,47 +123,55 @@ function Leaders({ tables }: { tables: LeaderTable[] }) {
 export default function StatsScreen({
   history,
   tournamentId,
+  onBack,
 }: StatsScreenProps) {
   const { matches, tables } = statsScreenModel(history, tournamentId);
   return (
-    <FlatList
-      style={styles.screen}
-      data={matches}
-      keyExtractor={(record) => record.id}
-      ListHeaderComponent={
-        <View>
-          <Text style={styles.heading}>
-            {tournamentId ? "Tournament leaders" : "Career leaders"}
-          </Text>
-          <Leaders tables={tables} />
-          <Text style={styles.heading}>Recent matches</Text>
-        </View>
-      }
-      ListEmptyComponent={
-        <Text style={styles.muted}>No matches played yet.</Text>
-      }
-      renderItem={({ item }) => <MatchCard record={item} />}
-    />
+    <ScreenFrame title="STATS" onBack={onBack} scroll={false}>
+      <FlatList
+        style={styles.screen}
+        data={matches}
+        keyExtractor={(record) => record.id}
+        ListHeaderComponent={
+          <View>
+            <PixelText
+              size="heading"
+              color={COLORS.accent}
+              style={styles.heading}
+            >
+              {tournamentId ? "TOURNAMENT LEADERS" : "CAREER LEADERS"}
+            </PixelText>
+            <Leaders tables={tables} />
+            <PixelText
+              size="heading"
+              color={COLORS.accent}
+              style={styles.heading}
+            >
+              RECENT MATCHES
+            </PixelText>
+          </View>
+        }
+        ListEmptyComponent={
+          <PixelText size="small" color={COLORS.muted}>
+            NO MATCHES PLAYED YET.
+          </PixelText>
+        }
+        renderItem={({ item }) => <MatchCard record={item} />}
+      />
+    </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#16213E", padding: 12 },
-  heading: {
-    color: "#F4F1DC",
-    fontSize: 20,
-    fontWeight: "bold",
-    marginVertical: 8,
-  },
+  screen: { flex: 1 },
+  heading: { marginVertical: 8 },
   card: {
-    backgroundColor: "#1F2B4D",
-    borderRadius: 6,
+    backgroundColor: COLORS.panel,
+    borderWidth: 2,
+    borderColor: COLORS.panelBorder,
     padding: 10,
     marginBottom: 8,
   },
-  cardTitle: { color: "#F4F1DC", fontSize: 16, fontWeight: "bold" },
-  body: { color: "#F4F1DC", fontSize: 13 },
-  muted: { color: "#9AA3B8", fontSize: 12 },
   row: { flexDirection: "row", alignItems: "center" },
   cell: { flex: 1 },
   label: { flex: 2, textAlign: "center" },
@@ -161,8 +180,9 @@ const styles = StyleSheet.create({
   leaderTable: {
     flexGrow: 1,
     minWidth: 180,
-    backgroundColor: "#1F2B4D",
-    borderRadius: 6,
+    backgroundColor: COLORS.panel,
+    borderWidth: 2,
+    borderColor: COLORS.panelBorder,
     padding: 10,
   },
 });

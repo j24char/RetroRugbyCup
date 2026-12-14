@@ -53,7 +53,7 @@ func _ready() -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 16)
 	_panel.add_child(column)
 	_title = _label(MatchConstants.HUD_MENU_FONT_SIZE, Color(1.0, 0.88, 0.3))
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_table = GridContainer.new()
 	_table.columns = 3
 	_table.add_theme_constant_override("h_separation", 40)
-	_table.add_theme_constant_override("v_separation", 2)
+	_table.add_theme_constant_override("v_separation", 8)
 	column.add_child(_table)
 	var leaders_title: Label = _label(MatchConstants.HUD_SUBS_FONT_SIZE, Color(1.0, 0.88, 0.3))
 	leaders_title.text = "LEADERS"
@@ -69,6 +69,7 @@ func _ready() -> void:
 	_leaders = GridContainer.new()
 	_leaders.columns = LEADER_STATS.size()
 	_leaders.add_theme_constant_override("h_separation", 40)
+	_leaders.add_theme_constant_override("v_separation", 8)
 	column.add_child(_leaders)
 	var close: Button = Button.new()
 	close.text = "CLOSE"

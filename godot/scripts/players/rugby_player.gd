@@ -316,9 +316,9 @@ func _build_visuals() -> void:
 	_name_label = Label.new()
 	_name_label.text = "%02d %s" % [player_definition.position_number, player_definition.player_name]
 	_name_label.position = Vector2.ZERO
-	_name_label.size = Vector2(150.0, 32.0)
+	_name_label.size = Vector2(MatchConstants.PLAYER_NAME_LABEL_WIDTH_PX, 32.0)
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name_label.add_theme_font_size_override("font_size", 17)
+	_name_label.add_theme_font_size_override("font_size", MatchConstants.PLAYER_NAME_FONT_SIZE)
 	_name_label.add_theme_color_override("font_color", Color(0.96, 0.96, 0.86))
 	_name_label.add_theme_color_override("font_shadow_color", Color(0.05, 0.06, 0.08))
 	_name_label.add_theme_constant_override("shadow_offset_x", 2)
@@ -353,7 +353,7 @@ func _sync_scale() -> void:
 		-MatchConstants.PLAYER_SPRITE_FRAME_HEIGHT_ART_PX * display_scale / 2.0
 	)
 	_name_label.position = Vector2(
-		-75.0,
+		-MatchConstants.PLAYER_NAME_LABEL_WIDTH_PX * 0.5,
 		-body_height - PlayerScaleModel.name_label_gap_px(body_height) - _name_label.size.y
 	)
 	var shadow_size: Vector2 = PlayerScaleModel.shadow_size_px(body_height)

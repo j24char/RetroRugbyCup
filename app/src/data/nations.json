@@ -1,0 +1,245 @@
+{
+  "_source": "Men's Rugby World Cup 2027 pools, confirmed by World Rugby on 3 Dec 2025 (re-verified 2026-12-14). Ratings are [ASSUMPTION] tiers loosely following world rankings; colours follow PRD TRN-11 (national/flag colours, not kit designs).",
+  "nations": [
+    {
+      "code": "NZL",
+      "name": "New Zealand",
+      "pool": "A",
+      "poolSeed": 1,
+      "rating": 90,
+      "primaryColor": "#111111",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "pacific_nz"
+    },
+    {
+      "code": "AUS",
+      "name": "Australia",
+      "pool": "A",
+      "poolSeed": 2,
+      "rating": 82,
+      "primaryColor": "#F2B820",
+      "secondaryColor": "#0B6E3A",
+      "nameStyle": "anglo"
+    },
+    {
+      "code": "CHI",
+      "name": "Chile",
+      "pool": "A",
+      "poolSeed": 3,
+      "rating": 64,
+      "primaryColor": "#D52B1E",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "latin"
+    },
+    {
+      "code": "HKG",
+      "name": "Hong Kong China",
+      "pool": "A",
+      "poolSeed": 4,
+      "rating": 56,
+      "primaryColor": "#DE2910",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "hong_kong"
+    },
+    {
+      "code": "RSA",
+      "name": "South Africa",
+      "pool": "B",
+      "poolSeed": 1,
+      "rating": 92,
+      "primaryColor": "#007A4D",
+      "secondaryColor": "#FFB612",
+      "nameStyle": "southern_africa"
+    },
+    {
+      "code": "ITA",
+      "name": "Italy",
+      "pool": "B",
+      "poolSeed": 2,
+      "rating": 79,
+      "primaryColor": "#1C6FD0",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "italian"
+    },
+    {
+      "code": "GEO",
+      "name": "Georgia",
+      "pool": "B",
+      "poolSeed": 3,
+      "rating": 76,
+      "primaryColor": "#C8102E",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "georgian"
+    },
+    {
+      "code": "ROU",
+      "name": "Romania",
+      "pool": "B",
+      "poolSeed": 4,
+      "rating": 62,
+      "primaryColor": "#FCD116",
+      "secondaryColor": "#002B7F",
+      "nameStyle": "romanian"
+    },
+    {
+      "code": "ARG",
+      "name": "Argentina",
+      "pool": "C",
+      "poolSeed": 1,
+      "rating": 85,
+      "primaryColor": "#75AADB",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "latin"
+    },
+    {
+      "code": "FIJ",
+      "name": "Fiji",
+      "pool": "C",
+      "poolSeed": 2,
+      "rating": 80,
+      "primaryColor": "#FFFFFF",
+      "secondaryColor": "#0A3D91",
+      "nameStyle": "pacific"
+    },
+    {
+      "code": "ESP",
+      "name": "Spain",
+      "pool": "C",
+      "poolSeed": 3,
+      "rating": 68,
+      "primaryColor": "#C60B1E",
+      "secondaryColor": "#FFC400",
+      "nameStyle": "spanish"
+    },
+    {
+      "code": "CAN",
+      "name": "Canada",
+      "pool": "C",
+      "poolSeed": 4,
+      "rating": 62,
+      "primaryColor": "#D80621",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "anglo"
+    },
+    {
+      "code": "IRL",
+      "name": "Ireland",
+      "pool": "D",
+      "poolSeed": 1,
+      "rating": 88,
+      "primaryColor": "#169B62",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "irish"
+    },
+    {
+      "code": "SCO",
+      "name": "Scotland",
+      "pool": "D",
+      "poolSeed": 2,
+      "rating": 82,
+      "primaryColor": "#0B1F4D",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "scottish"
+    },
+    {
+      "code": "URU",
+      "name": "Uruguay",
+      "pool": "D",
+      "poolSeed": 3,
+      "rating": 70,
+      "primaryColor": "#7DB5E8",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "latin"
+    },
+    {
+      "code": "POR",
+      "name": "Portugal",
+      "pool": "D",
+      "poolSeed": 4,
+      "rating": 67,
+      "primaryColor": "#D52B1E",
+      "secondaryColor": "#046A38",
+      "nameStyle": "portuguese"
+    },
+    {
+      "code": "FRA",
+      "name": "France",
+      "pool": "E",
+      "poolSeed": 1,
+      "rating": 88,
+      "primaryColor": "#0B3B8C",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "french"
+    },
+    {
+      "code": "JPN",
+      "name": "Japan",
+      "pool": "E",
+      "poolSeed": 2,
+      "rating": 75,
+      "primaryColor": "#BC002D",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "japanese"
+    },
+    {
+      "code": "USA",
+      "name": "USA",
+      "pool": "E",
+      "poolSeed": 3,
+      "rating": 66,
+      "primaryColor": "#0A2463",
+      "secondaryColor": "#C8102E",
+      "nameStyle": "anglo"
+    },
+    {
+      "code": "SAM",
+      "name": "Samoa",
+      "pool": "E",
+      "poolSeed": 4,
+      "rating": 70,
+      "primaryColor": "#1F4BA5",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "pacific"
+    },
+    {
+      "code": "ENG",
+      "name": "England",
+      "pool": "F",
+      "poolSeed": 1,
+      "rating": 88,
+      "primaryColor": "#FFFFFF",
+      "secondaryColor": "#CE1124",
+      "nameStyle": "anglo"
+    },
+    {
+      "code": "WAL",
+      "name": "Wales",
+      "pool": "F",
+      "poolSeed": 2,
+      "rating": 76,
+      "primaryColor": "#C8102E",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "welsh"
+    },
+    {
+      "code": "TGA",
+      "name": "Tonga",
+      "pool": "F",
+      "poolSeed": 3,
+      "rating": 68,
+      "primaryColor": "#C10000",
+      "secondaryColor": "#FFFFFF",
+      "nameStyle": "pacific"
+    },
+    {
+      "code": "ZIM",
+      "name": "Zimbabwe",
+      "pool": "F",
+      "poolSeed": 4,
+      "rating": 58,
+      "primaryColor": "#2E8B2E",
+      "secondaryColor": "#FFD200",
+      "nameStyle": "southern_africa"
+    }
+  ]
+}

@@ -29,9 +29,9 @@ test("the Stats screen shows tries, tackles and metres leaders", () => {
   const model = statsScreenModel([record("m2"), record("m1")]);
   expect(model.matches.map((match) => match.id)).toEqual(["m2", "m1"]);
   expect(model.tables.map((table) => table.title)).toEqual([
-    "Tries",
-    "Tackles",
-    "Metres",
+    "TRIES",
+    "TACKLES",
+    "METRES",
   ]);
   for (const table of model.tables) {
     expect(table.rows.length).toBeLessThanOrEqual(LEADER_COUNT);

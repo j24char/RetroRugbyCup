@@ -48,6 +48,6 @@ func _draw() -> void:
 		display_text,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1.0,
-		MatchConstants.GAMEPLAY_BUTTON_FONT_SIZE,
+		MatchConstants.KICK_METER_FONT_SIZE,
 		Color.WHITE
 	)

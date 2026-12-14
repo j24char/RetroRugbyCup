@@ -1,5 +1,56 @@
 # Milestone Progress
 
+## Godot text in Press Start 2P (2026-12-14, human request)
+
+- `godot/assets/fonts/PressStart2P-Regular.ttf` (with its OFL licence) is the project's default font through `assets/theme/game_theme.tres` (`gui/theme/custom`, plus `gui/theme/custom_font`). Every Label and Button, and every `draw_string` that uses `ThemeDB.fallback_font`, now uses it.
+- **Crisp pixels:** the font is imported without antialiasing (Godot disables hinting and subpixel positioning for pixel fonts). Text sizes are multiples of 8: scoreboard, status and menus 24; banners 48; buttons, subs and stats panels, kick meter, names, world labels and the debug text 16. The theme adds 8 px line spacing.
+- **Layout fixes for the wider font:**
+  - The stats panel has more row spacing.
+  - The name label is 320 px wide.
+  - The kick meter and its caption start hidden.
+  - The off-screen arrow distance text is a quarter of the body height.
+  - The DevMain menu is 600 px wide.
+- The M6, M7 and M8 screenshots were recaptured with the new font.
+- **Tests:** new `test_game_font.gd` (default font for Label, Button and `draw_string`; HUD sizes on the 8 px grid). GUT 226 → 228; the same 3 art tests still fail, pending the repaint.
+
+## App shell: title screen, menus, rosters and saves (2026-12-14, human request)
+
+After the first Android dev build showed only the M0 stand-in, the human asked for a title screen, a new / continue menu, exhibition and World Cup choices, a team / roster viewer, the Press Start 2P font for all text, and the `bgnd_tune.mp3` music.
+
+**Human decisions:**
+- "Season" is the PRD's **World Cup** mode, labelled World Cup.
+- The roster viewer covers **all 24 nations**.
+- **Saving is added now** with expo-sqlite, so Continue works.
+
+**Built (`app/`):**
+- **Title screen:** `TitleScreen.png` with a blinking PRESS START; menu music starts at launch.
+- **Main menu:** CONTINUE (enabled when a save exists; shows what it will resume), NEW GAME, TEAMS, STATS, SETTINGS.
+- **New game:** Exhibition or World Cup; it warns that a new game replaces the saved one.
+- **Exhibition setup (EXH-01):** home and away nations, which side you play, 2/3/5-minute halves and difficulty. KICK OFF saves the setup and opens the match view, which sends a full `match.start` built from the two generated squads.
+- **World Cup:** nation select (24 nations by pool, with colour swatch and rating), then a first hub showing your nation and pool. Fixtures, standings, the simulator and Play Match come with the M9 tournament logic.
+- **Teams / roster viewer:** every nation's 23-man squad with position and all seven attributes plus an overall. It is read-only; the lineup and avatar/name editor (SQD-01, PLY-04) is M9.
+- **Settings:** music on/off (saved).
+- **Stats:** the M8 screen, now reachable from the menu (history is empty until match results are saved).
+- **Font:** every text uses `PixelText` (Press Start 2P via `@expo-google-fonts/press-start-2p`). The stand-in engine no longer draws its own text.
+- **Music:** `useMenuMusic` loops `bgnd_tune.mp3` on every screen except the match, and respects the setting.
+- **Android back button** steps back through the menus.
+
+**Data:**
+- `src/data/nations.json`: the 24 nations and pools of the 2027 draw, re-verified against World Rugby's confirmed pools (3 Dec 2025). Colours follow TRN-11. **[ASSUMPTION]** ratings (56–92) are tiers loosely following world rankings.
+- `src/data/squads.ts`: seeded 23-man squads (PLY-05) using the same rating + position bias + ±8 rules as Godot's `AttributeGenerator`. Replacements cover 2, 1, 3, 4, 7, 9, 10, 13 and are rated 3 lower **[ASSUMPTION]**.
+- `src/data/names.ts`: nation-flavoured fictional names (PLY-04), pairing common first names and surnames; well-known real players' names are blocked.
+
+**Native modules added:** `expo-font`, `expo-audio` (no microphone permission), `expo-sqlite`. The app is now named "Retro Rugby Cup" and its orientation is landscape. A one-time native rebuild is needed:
+
+```
+cd app
+npm install
+npx expo prebuild --platform android --clean
+npx expo run:android
+```
+
+**Tests:** Jest 11 → 21. New: nations and pools, squad determinism and validity, ratings and position biases, the exhibition `match.start` against the bridge schema, saves (round trip, damaged saves ignored), settings, and navigation. `tsc`, `eslint`, `prettier` (new files) and `gen_bridge --check` are clean. Layout was checked in a browser at phone landscape size (915 × 412).
+
 ## Playtest fixes: clean HUD, kick meter speed, AI circling (2026-12-14)
 
 - **Clean screen:** the debug text and every player's name are now off by default.

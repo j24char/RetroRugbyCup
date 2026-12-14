@@ -92,4 +92,4 @@ func _draw_bar(breakdown: BreakdownSystem) -> void:
 		var text: String = "N_att %d  N_def %d  %d/%dt" % [
 			model.n_att, model.n_def, model.turnover_hold_ticks, BreakdownModel.turnover_hold_ticks_required()
 		]
-		draw_string(_font, origin + Vector2(0.0, -border * 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16, Color(1.0, 1.0, 0.9))
+		draw_string(_font, origin + Vector2(0.0, -border * 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, MatchConstants.WORLD_LABEL_FONT_SIZE, Color(1.0, 1.0, 0.9))
