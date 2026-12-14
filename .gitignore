@@ -1,0 +1,10 @@
+# Godot editor/import cache (rebuilt when the project is opened)
+godot/.godot/
+
+# Claude scratch images and previews
+Claude outputs/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
