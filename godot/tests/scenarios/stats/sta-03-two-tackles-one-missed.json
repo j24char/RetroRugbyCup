@@ -1,0 +1,59 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-03-two-tackles-one-missed",
+  "requirement": "STA-03",
+  "description": "Away 7 misses a tackle on the home 12, then away 6 makes one: away 7 one missed, away 6 one made, away tackle success 50%",
+  "seed": 803,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle",
+      "tacklerNumber": 7,
+      "miss": true
+    },
+    {
+      "atS": 1.6,
+      "do": "tackle",
+      "tacklerNumber": 6
+    }
+  ],
+  "stopWhen": {
+    "state": "BREAKDOWN",
+    "count": 1
+  },
+  "maxS": 6,
+  "expected": {
+    "statesInclude": [
+      "TACKLE_RESOLUTION",
+      "OPEN_PLAY",
+      "TACKLE_RESOLUTION",
+      "BREAKDOWN"
+    ],
+    "playerStatsInclude": {
+      "away-7": {
+        "tacklesMissed": 1,
+        "tacklesMade": 0
+      },
+      "away-6": {
+        "tacklesMade": 1,
+        "tacklesMissed": 0
+      }
+    },
+    "teamStatsInclude": {
+      "away": {
+        "tacklesMade": 1,
+        "tackleSuccessPercent": 50
+      }
+    }
+  }
+}

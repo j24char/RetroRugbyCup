@@ -1,0 +1,69 @@
+{
+  "id": "ref-20-non-offending-infringes-during-advantage",
+  "requirement": "INF-10",
+  "description": "During advantage to home for an away knock-on, home throws a forward pass: whistle for the original scrum",
+  "seed": 620,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "forceScrum": "win",
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 10,
+      "positionM": [
+        48.3,
+        35
+      ]
+    },
+    {
+      "team": "home",
+      "positionNumber": 12,
+      "positionM": [
+        52,
+        42
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    },
+    {
+      "atS": 1.0,
+      "do": "pass",
+      "to": 12,
+      "forward": true
+    }
+  ],
+  "stopWhen": {
+    "state": "SCRUM_SETUP",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "whistleReasonContains": "non-offending",
+    "whistleAward": "scrum",
+    "lastInfraction": "INF-04 forward pass"
+  }
+}

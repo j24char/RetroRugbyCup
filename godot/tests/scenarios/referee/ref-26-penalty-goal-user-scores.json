@@ -1,0 +1,60 @@
+{
+  "id": "ref-26-penalty-goal-user-scores",
+  "requirement": "PEN-01.1/SCR-04/SCR-05",
+  "description": "The user kicks the penalty goal through the posts: 3 points and away kick off",
+  "seed": 626,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        78,
+        35
+      ]
+    },
+    {
+      "atS": 1.8,
+      "do": "choose",
+      "option": "kick_at_goal"
+    },
+    {
+      "atS": 2.0,
+      "do": "aimed_kick",
+      "type": "PLACE",
+      "context": "PENALTY_GOAL",
+      "targetM": [
+        104,
+        35
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "homePoints": 3,
+    "statesInclude": [
+      "PENALTY_OPTIONS",
+      "KICK_AT_GOAL",
+      "PRE_KICKOFF_SETUP"
+    ],
+    "choice": "kick_at_goal",
+    "lastEventContains": "kickoff by away"
+  }
+}

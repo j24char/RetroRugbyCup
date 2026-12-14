@@ -1,0 +1,34 @@
+{
+  "id": "mf-15-short-kickoff-scrum",
+  "requirement": "KO-03/KO-04/SCM-01",
+  "description": "A kickoff short of 10 m: scrum to the receivers at the centre (M6 real scrum, SCM-01..04); their 9 gets the ball",
+  "seed": 114,
+  "start": "kickoff",
+  "userSide": "home",
+  "autoKickUser": false,
+  "actions": [
+    {
+      "atS": 3.8,
+      "do": "restart_kick",
+      "targetM": [
+        55,
+        35
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 1
+  },
+  "maxS": 16,
+  "expected": {
+    "statesInclude": [
+      "KICKOFF_IN_FLIGHT",
+      "SCRUM_SETUP",
+      "SCRUM_RESOLUTION",
+      "OPEN_PLAY"
+    ],
+    "carrierPosition": 9,
+    "carrierTeam": "away"
+  }
+}

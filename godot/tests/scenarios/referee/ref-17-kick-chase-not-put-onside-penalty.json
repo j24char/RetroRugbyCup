@@ -1,0 +1,44 @@
+{
+  "id": "ref-17-kick-chase-not-put-onside-penalty",
+  "requirement": "INF-02",
+  "description": "Same chip, but the kicker stays put: the team-mate is still offside within 10 m when it lands",
+  "seed": 617,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        40.8,
+        31
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "CHIP",
+      "targetM": [
+        49,
+        35
+      ],
+      "exact": true
+    }
+  ],
+  "maxS": 4,
+  "expected": {
+    "lastInfraction": "INF-02",
+    "infractionsCount": 1
+  }
+}

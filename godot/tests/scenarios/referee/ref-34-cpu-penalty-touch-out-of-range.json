@@ -1,0 +1,42 @@
+{
+  "id": "ref-34-cpu-penalty-touch-out-of-range",
+  "requirement": "PEN-01/AI-11",
+  "description": "CPU penalty in its own half: the CPU kicks for touch",
+  "seed": 634,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        35,
+        35
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 6,
+  "expected": {
+    "choice": "kick_territory",
+    "statesInclude": [
+      "PENALTY_OPTIONS",
+      "KICK_TERRITORY",
+      "OPEN_PLAY"
+    ]
+  }
+}

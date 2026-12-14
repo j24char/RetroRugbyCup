@@ -1,0 +1,79 @@
+{
+  "start": "open_play",
+  "userSide": "away",
+  "parkPlayers": true,
+  "id": "sta-09-penalty-conceded-by-user-offside",
+  "requirement": "STA-03/INF-01",
+  "description": "The user-controlled away 6 makes contact with the tackled player from offside: one penalty conceded to away-6 and to the away team",
+  "seed": 601,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        54,
+        30
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    },
+    {
+      "atS": 0.4,
+      "do": "control",
+      "team": "away",
+      "positionNumber": 6
+    },
+    {
+      "atS": 0.45,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        47,
+        30
+      ]
+    },
+    {
+      "atS": 0.55,
+      "do": "move_near_tackled",
+      "team": "away",
+      "positionNumber": 6,
+      "offsetM": [
+        -1.7,
+        0
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "PENALTY_OPTIONS",
+    "count": 1
+  },
+  "maxS": 14,
+  "expected": {
+    "playerStatsInclude": {
+      "away-6": {
+        "penaltiesConceded": 1
+      }
+    },
+    "teamStatsInclude": {
+      "away": {
+        "penaltiesConceded": 1
+      },
+      "home": {
+        "penaltiesConceded": 0
+      }
+    }
+  }
+}

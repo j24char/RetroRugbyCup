@@ -1,0 +1,57 @@
+{
+  "id": "ref-22-try-during-advantage",
+  "requirement": "INF-10/SCR-01",
+  "description": "Home gathers an away knock-on near the line and scores: advantage over (scored)",
+  "seed": 622,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      94,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 11,
+      "positionM": [
+        92,
+        35
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.8,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 11,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "stopWhen": {
+    "state": "CONVERSION",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "advantageOverContains": "scored",
+    "statesInclude": [
+      "TRY_SCORED"
+    ],
+    "homeTries": 1
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "inj-05-no-reserves-plays-short",
+  "requirement": "INJ-05",
+  "description": "All 8 home changes used; home 6 is injured: he leaves with no replacement, the 14 covers the 6 slot and the lineout goes ahead with 14 men",
+  "seed": 705,
+  "start": "open_play",
+  "userSide": "none",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 14.0,
+  "stopWhen": {
+    "state": "LINEOUT_IN_FLIGHT",
+    "count": 1
+  },
+  "actions": [
+    {
+      "atS": 0.05,
+      "do": "use_subs",
+      "team": "home",
+      "count": 8
+    },
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 6,
+      "result": "match_injury"
+    },
+    {
+      "atS": 0.3,
+      "do": "teleport_carrier",
+      "positionM": [
+        50,
+        68.5
+      ]
+    },
+    {
+      "atS": 0.3,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        0,
+        1
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "expected": {
+    "statesInclude": [
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP",
+      "LINEOUT_IN_FLIGHT"
+    ],
+    "subsUsedHome": 8,
+    "onFieldHome": 14,
+    "pendingInjuriesHome": 0,
+    "slotsInclude": {
+      "home_06": {
+        "offField": true,
+        "number": 14
+      },
+      "home_14": {
+        "number": 6,
+        "offField": false
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "id": "sta-07-penalty-goal-made-and-attempted",
+  "requirement": "STA-03",
+  "description": "The home 10 kicks a penalty goal: penaltyGoalsMade 1 and penaltyGoalsAttempted 1 for the kicker",
+  "seed": 807,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        78,
+        35
+      ]
+    },
+    {
+      "atS": 1.8,
+      "do": "choose",
+      "option": "kick_at_goal"
+    },
+    {
+      "atS": 2.0,
+      "do": "aimed_kick",
+      "type": "PLACE",
+      "context": "PENALTY_GOAL",
+      "targetM": [
+        104,
+        35
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "homePoints": 3,
+    "playerStatsInclude": {
+      "home-10": {
+        "penaltyGoalsMade": 1,
+        "penaltyGoalsAttempted": 1
+      }
+    }
+  }
+}

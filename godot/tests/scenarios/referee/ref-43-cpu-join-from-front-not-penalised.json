@@ -1,0 +1,44 @@
+{
+  "id": "ref-43-cpu-join-from-front-not-penalised",
+  "requirement": "INF-01",
+  "description": "A CPU away forward joins from the home side of the away line: only the user's player can concede ruck offside, so play goes on",
+  "seed": 602,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        48.3,
+        35.5
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    },
+    {
+      "atS": 0.6,
+      "do": "join",
+      "team": "away",
+      "positionNumber": 6
+    }
+  ],
+  "maxS": 1.5,
+  "expected": {
+    "infractionsCount": 0,
+    "advantageActive": false
+  }
+}

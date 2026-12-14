@@ -1,0 +1,56 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-06-line-break-meters-carries",
+  "requirement": "STA-03",
+  "description": "The home 12 runs 25 m past an away defender stood 6 m ahead: one carry, one line break, about 25 m gained",
+  "seed": 806,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 13,
+      "positionM": [
+        46,
+        40
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "maxS": 3.4,
+  "expected": {
+    "playerStatsInclude": {
+      "home-12": {
+        "carries": 1,
+        "lineBreaks": 1,
+        "metersGainedAtLeast": 15,
+        "metersGainedAtMost": 35
+      }
+    },
+    "teamStatsInclude": {
+      "home": {
+        "totalMetersGainedAtLeast": 15
+      }
+    }
+  }
+}

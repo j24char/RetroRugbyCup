@@ -1,0 +1,48 @@
+{
+  "id": "ref-37-mark-not-called-play-on",
+  "requirement": "PEN-03",
+  "description": "The catcher does not press MARK within 1 s: play continues",
+  "seed": 636,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        14,
+        35
+      ],
+      "exact": true
+    }
+  ],
+  "carrier": {
+    "team": "away",
+    "positionNumber": 10,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 15,
+      "positionM": [
+        14,
+        35
+      ]
+    }
+  ],
+  "autoKickUser": false,
+  "maxS": 5,
+  "expected": {
+    "statesExclude": [
+      "MARK_CALLED"
+    ],
+    "state": "OPEN_PLAY",
+    "carrierTeam": "home"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-01-try-with-assist",
+  "requirement": "STA-03",
+  "description": "Home 9 passes to the 12 near the line; the 12 runs in to score inside the 5 s assist window: try to home-12, assist and pass completed to home-9, a carry with metres for the 12",
+  "seed": 801,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 9,
+    "positionM": [
+      88,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 12,
+      "positionM": [
+        86,
+        42
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "pass",
+      "to": 12
+    },
+    {
+      "atS": 0.9,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "stopWhen": {
+    "state": "CONVERSION",
+    "count": 1
+  },
+  "maxS": 10,
+  "expected": {
+    "homeTries": 1,
+    "playerStatsInclude": {
+      "home-12": {
+        "tries": 1,
+        "carriesAtLeast": 1,
+        "metersGainedAtLeast": 8
+      },
+      "home-9": {
+        "tryAssists": 1,
+        "passesCompleted": 1,
+        "tries": 0
+      }
+    },
+    "teamStatsInclude": {
+      "home": {
+        "tries": 1,
+        "finalScore": 5
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "ref-16-kick-chase-put-onside-by-kicker",
+  "requirement": "INF-02",
+  "description": "The kicker runs past the team-mate who was ahead of him before the ball lands: onside, no infraction",
+  "seed": 616,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        40.8,
+        31
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "CHIP",
+      "targetM": [
+        49,
+        35
+      ],
+      "exact": true
+    },
+    {
+      "atS": 0.3,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 10,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "maxS": 4,
+  "expected": {
+    "infractionsCount": 0
+  }
+}

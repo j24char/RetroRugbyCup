@@ -1,0 +1,51 @@
+{
+  "id": "ref-40-cpu-calls-mark",
+  "requirement": "PEN-03 (AI)",
+  "description": "A CPU catcher inside his 22 calls the mark (decision forced; the probability by difficulty is unit-tested)",
+  "seed": 640,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        14,
+        35
+      ],
+      "exact": true
+    }
+  ],
+  "carrier": {
+    "team": "away",
+    "positionNumber": 10,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 15,
+      "positionM": [
+        14,
+        35
+      ]
+    }
+  ],
+  "difficulty": "hard",
+  "forceCpuMark": true,
+  "stopWhen": {
+    "state": "MARK_CALLED",
+    "count": 1
+  },
+  "maxS": 6,
+  "expected": {
+    "statesInclude": [
+      "MARK_CALLED"
+    ]
+  }
+}

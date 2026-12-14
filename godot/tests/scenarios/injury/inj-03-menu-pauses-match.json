@@ -1,0 +1,60 @@
+{
+  "id": "inj-03-menu-pauses-match",
+  "requirement": "SUB-02/INJ-04",
+  "description": "While the required subs menu is open the match waits: still BALL_IN_TOUCH, clock paused, injured player down",
+  "seed": 703,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 4.0,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 6,
+      "result": "match_injury"
+    },
+    {
+      "atS": 0.3,
+      "do": "teleport_carrier",
+      "positionM": [
+        50,
+        68.5
+      ]
+    },
+    {
+      "atS": 0.3,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        0,
+        1
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "expected": {
+    "state": "BALL_IN_TOUCH",
+    "subMenuOpen": true,
+    "subMenuRequired": true,
+    "clockPaused": true,
+    "pendingInjuriesHome": 1,
+    "slotsInclude": {
+      "home_06": {
+        "state": "injured_down",
+        "injured": true
+      }
+    }
+  }
+}

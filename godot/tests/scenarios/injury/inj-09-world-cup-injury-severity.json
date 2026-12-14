@@ -1,0 +1,37 @@
+{
+  "id": "inj-09-world-cup-injury-severity",
+  "requirement": "INJ-06",
+  "description": "World Cup mode: a Match Injury records 1-3 matches out in squadUpdates (60/30/10)",
+  "seed": 709,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "mode": "world_cup",
+  "maxS": 1.0,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 6,
+      "result": "match_injury"
+    }
+  ],
+  "expected": {
+    "squadUpdatesInclude": {
+      "home-6": {
+        "newInjuryMatchesAtLeast": 1,
+        "newInjuryMatchesAtMost": 3
+      }
+    }
+  }
+}

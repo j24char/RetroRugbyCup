@@ -1,0 +1,77 @@
+{
+  "id": "inj-06-tactical-sub-cannot-return",
+  "requirement": "SUB-01/SUB-02/SUB-03",
+  "description": "At a touch stoppage the user opens the subs menu, swaps the 10 for reserve 3; home-10 cannot come back (not on the bench)",
+  "seed": 706,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 12.0,
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "actions": [
+    {
+      "atS": 0.3,
+      "do": "teleport_carrier",
+      "positionM": [
+        50,
+        68.5
+      ]
+    },
+    {
+      "atS": 0.3,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        0,
+        1
+      ],
+      "magnitude": 1.0
+    },
+    {
+      "atS": 0.5,
+      "do": "open_subs"
+    },
+    {
+      "atS": 0.6,
+      "do": "substitute",
+      "positionNumber": 10,
+      "reserveIndex": 2
+    },
+    {
+      "atS": 0.8,
+      "do": "close_subs"
+    }
+  ],
+  "expected": {
+    "subsUsedHome": 1,
+    "subMenuOpen": false,
+    "benchHome": [
+      "home-b1",
+      "home-b2",
+      "home-b4",
+      "home-b5",
+      "home-b6",
+      "home-b7",
+      "home-b8"
+    ],
+    "slotsInclude": {
+      "home_10": {
+        "id": "home-b3",
+        "number": 10
+      }
+    }
+  }
+}

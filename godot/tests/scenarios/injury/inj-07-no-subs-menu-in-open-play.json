@@ -1,0 +1,30 @@
+{
+  "id": "inj-07-no-subs-menu-in-open-play",
+  "requirement": "SUB-02",
+  "description": "The tactical menu only opens at stoppages: requests during open play are refused",
+  "seed": 707,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 1.5,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "open_subs"
+    }
+  ],
+  "expected": {
+    "state": "OPEN_PLAY",
+    "subMenuOpen": false,
+    "subsUsedHome": 0
+  }
+}

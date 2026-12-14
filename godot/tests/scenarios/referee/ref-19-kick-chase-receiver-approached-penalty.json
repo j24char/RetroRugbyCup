@@ -1,0 +1,68 @@
+{
+  "id": "ref-19-kick-chase-receiver-approached-penalty",
+  "requirement": "INF-02",
+  "description": "Same kick, but the offside chaser closes within 10 m of the receiver before he has run 5 m",
+  "seed": 619,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        88,
+        20
+      ]
+    },
+    {
+      "team": "away",
+      "positionNumber": 15,
+      "positionM": [
+        70,
+        35
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        70,
+        35
+      ],
+      "exact": true
+    },
+    {
+      "atS": 2.6,
+      "do": "give_ball",
+      "team": "away",
+      "positionNumber": 15
+    },
+    {
+      "atS": 2.8,
+      "do": "move_player",
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        76,
+        33
+      ]
+    }
+  ],
+  "maxS": 3.2,
+  "expected": {
+    "lastInfraction": "INF-02",
+    "lastInfractionOffending": "home"
+  }
+}

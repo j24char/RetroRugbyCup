@@ -1,0 +1,51 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-05-scrum-lost",
+  "requirement": "STA-03/SCM-05",
+  "description": "Home loses its own feed against the head: home scrumsLost 1, away scrumsWon 1",
+  "seed": 805,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "forceScrum": "lose",
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 20,
+  "expected": {
+    "teamStatsInclude": {
+      "home": {
+        "scrumsLost": 1,
+        "scrumsWon": 0
+      },
+      "away": {
+        "scrumsWon": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "ref-14-tackle-fumble-backward-play-on",
+  "requirement": "INF-05/TKL-06",
+  "description": "Tackled head-on, the carrier fumbles backward: no breakdown and play on",
+  "seed": 614,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle",
+      "fumble": true
+    }
+  ],
+  "maxS": 2.0,
+  "expected": {
+    "fumble": "backward",
+    "infractionsCount": 0,
+    "statesExclude": [
+      "BREAKDOWN",
+      "SCRUM_SETUP"
+    ]
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "id": "ref-39-free-kick-tap",
+  "requirement": "PEN-03/PEN-04",
+  "description": "From the mark the user taps: the home 9 restarts play",
+  "seed": 639,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        14,
+        35
+      ],
+      "exact": true
+    },
+    {
+      "atS": 0.4,
+      "do": "mark_when_available"
+    },
+    {
+      "atS": 4.5,
+      "do": "choose",
+      "option": "tap"
+    }
+  ],
+  "carrier": {
+    "team": "away",
+    "positionNumber": 10,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 15,
+      "positionM": [
+        14,
+        35
+      ]
+    }
+  ],
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 10,
+  "expected": {
+    "statesInclude": [
+      "FREE_KICK_OPTIONS",
+      "TAP",
+      "OPEN_PLAY"
+    ],
+    "carrierPosition": 9,
+    "carrierTeam": "home"
+  }
+}

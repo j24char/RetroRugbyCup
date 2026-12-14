@@ -1,0 +1,78 @@
+{
+  "id": "ref-01-user-offside-contact-penalty",
+  "requirement": "INF-01/INF-06/INF-10",
+  "description": "The user controls away 6: he steps offside (no penalty yet), then makes contact with the tackled player from the offside side: INF-01, penalty to home",
+  "seed": 601,
+  "start": "open_play",
+  "userSide": "away",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        54,
+        30
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    },
+    {
+      "atS": 0.4,
+      "do": "control",
+      "team": "away",
+      "positionNumber": 6
+    },
+    {
+      "atS": 0.45,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        47,
+        30
+      ]
+    },
+    {
+      "atS": 0.55,
+      "do": "move_near_tackled",
+      "team": "away",
+      "positionNumber": 6,
+      "offsetM": [
+        -1.7,
+        0
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "PENALTY_OPTIONS",
+    "count": 1
+  },
+  "maxS": 14,
+  "expected": {
+    "lastInfraction": "INF-01",
+    "lastInfractionOffending": "away",
+    "statesInclude": [
+      "TACKLE_RESOLUTION",
+      "BREAKDOWN",
+      "PENALTY_AWARDED",
+      "PENALTY_OPTIONS"
+    ],
+    "whistleAward": "penalty",
+    "penaltiesAway": 1,
+    "state": "PENALTY_OPTIONS",
+    "clockPaused": true
+  }
+}

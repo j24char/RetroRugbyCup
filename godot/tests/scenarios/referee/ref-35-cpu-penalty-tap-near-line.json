@@ -1,0 +1,43 @@
+{
+  "id": "ref-35-cpu-penalty-tap-near-line",
+  "requirement": "PEN-01/AI-11",
+  "description": "CPU penalty 6 m from the try line: the CPU taps",
+  "seed": 635,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        94,
+        35
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 6,
+  "expected": {
+    "choice": "tap",
+    "statesInclude": [
+      "PENALTY_OPTIONS",
+      "TAP",
+      "OPEN_PLAY"
+    ],
+    "carrierPosition": 9
+  }
+}

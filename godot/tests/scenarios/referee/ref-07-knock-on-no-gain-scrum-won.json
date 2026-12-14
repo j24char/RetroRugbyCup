@@ -1,0 +1,55 @@
+{
+  "id": "ref-07-knock-on-no-gain-scrum-won",
+  "requirement": "INF-04/INF-10/SCM-01..04",
+  "description": "Away knocks on and nobody plays the ball: advantage to home runs out, scrum with the home feed, home wins it",
+  "seed": 607,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "forceScrum": "win",
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 20,
+  "expected": {
+    "lastInfraction": "INF-04 knock-on",
+    "lastInfractionOffending": "away",
+    "whistleAward": "scrum",
+    "whistleReasonContains": "no advantage",
+    "statesInclude": [
+      "SCRUM_SETUP",
+      "SCRUM_RESOLUTION",
+      "OPEN_PLAY"
+    ],
+    "carrierTeam": "home",
+    "carrierPosition": 9,
+    "homeScrumsWon": 1,
+    "subState": "scrum_won"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "ref-23-penalty-menu-pauses-clock",
+  "requirement": "PEN-01/PEN-02/FRM-05",
+  "description": "A home penalty 22 m out in front: the user menu offers all four options and the clock is paused",
+  "seed": 623,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        78,
+        35
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "maxS": 5,
+  "expected": {
+    "state": "PENALTY_OPTIONS",
+    "clockPaused": true,
+    "optionsInclude": [
+      "kick_at_goal",
+      "kick_territory",
+      "tap",
+      "scrum"
+    ]
+  }
+}

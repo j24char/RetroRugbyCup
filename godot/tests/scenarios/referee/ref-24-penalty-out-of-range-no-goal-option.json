@@ -1,0 +1,42 @@
+{
+  "id": "ref-24-penalty-out-of-range-no-goal-option",
+  "requirement": "PEN-01",
+  "description": "A penalty 70 m from the posts: no kick at goal on the menu",
+  "seed": 624,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        30,
+        35
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "maxS": 4,
+  "expected": {
+    "state": "PENALTY_OPTIONS",
+    "optionsExclude": [
+      "kick_at_goal"
+    ],
+    "optionsInclude": [
+      "kick_territory",
+      "tap",
+      "scrum"
+    ]
+  }
+}

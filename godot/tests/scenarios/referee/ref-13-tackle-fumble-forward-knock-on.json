@@ -1,0 +1,35 @@
+{
+  "id": "ref-13-tackle-fumble-forward-knock-on",
+  "requirement": "INF-05/INF-04/TKL-06",
+  "description": "Tackled from behind, the carrier fumbles forward: no breakdown, knock-on, advantage to away",
+  "seed": 613,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle",
+      "from": "behind",
+      "fumble": true
+    }
+  ],
+  "maxS": 0.8,
+  "expected": {
+    "fumble": "forward",
+    "lastInfraction": "INF-04 knock-on",
+    "lastInfractionOffending": "home",
+    "statesExclude": [
+      "BREAKDOWN"
+    ],
+    "advantageActive": true
+  }
+}

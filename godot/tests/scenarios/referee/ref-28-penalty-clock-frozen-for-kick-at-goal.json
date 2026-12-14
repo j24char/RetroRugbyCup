@@ -1,0 +1,41 @@
+{
+  "id": "ref-28-penalty-clock-frozen-for-kick-at-goal",
+  "requirement": "MAT-02/PEN-02",
+  "description": "Menu and kick at goal both pause the clock: no time runs while the user decides and aims",
+  "seed": 628,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        78,
+        35
+      ]
+    },
+    {
+      "atS": 3.0,
+      "do": "choose",
+      "option": "kick_at_goal"
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "maxS": 6,
+  "expected": {
+    "state": "KICK_AT_GOAL",
+    "clockPaused": true,
+    "clockRemainingTicksAtLeast": 3500
+  }
+}

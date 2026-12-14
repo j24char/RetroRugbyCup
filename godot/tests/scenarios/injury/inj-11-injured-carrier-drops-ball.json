@@ -1,0 +1,38 @@
+{
+  "id": "inj-11-injured-carrier-drops-ball",
+  "requirement": "INJ-04",
+  "description": "The carrier takes a Match Injury: the ball goes loose where he falls and control switches away from him",
+  "seed": 711,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 0.6,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 12,
+      "result": "match_injury"
+    }
+  ],
+  "expected": {
+    "slotsInclude": {
+      "home_12": {
+        "state": "injured_down",
+        "injured": true
+      }
+    },
+    "pendingInjuriesHome": 1,
+    "carrierPosition": 0
+  }
+}

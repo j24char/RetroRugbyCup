@@ -1,0 +1,42 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-10-ruck-retention",
+  "requirement": "STA-03/BRK-08",
+  "description": "Home 12 is tackled and home recovers the ruck ball: home ruck retention 100%, the tackler credited",
+  "seed": 601,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "BREAKDOWN",
+      "OPEN_PLAY"
+    ],
+    "teamStatsInclude": {
+      "home": {
+        "ruckRetentionPercent": 100
+      },
+      "away": {
+        "tacklesMade": 1
+      }
+    }
+  }
+}

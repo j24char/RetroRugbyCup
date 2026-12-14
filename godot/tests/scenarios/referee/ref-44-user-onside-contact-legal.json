@@ -1,0 +1,60 @@
+{
+  "id": "ref-44-user-onside-contact-legal",
+  "requirement": "INF-01",
+  "description": "The user-controlled away 6 makes contact with the tackled player from behind his own ruck line (onside): no penalty",
+  "seed": 601,
+  "start": "open_play",
+  "userSide": "away",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        54,
+        30
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    },
+    {
+      "atS": 0.4,
+      "do": "control",
+      "team": "away",
+      "positionNumber": 6
+    },
+    {
+      "atS": 0.55,
+      "do": "move_near_tackled",
+      "team": "away",
+      "positionNumber": 6,
+      "offsetM": [
+        0.9,
+        0.3
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 8,
+  "expected": {
+    "infractionsCount": 0,
+    "statesExclude": [
+      "PENALTY_AWARDED"
+    ]
+  }
+}

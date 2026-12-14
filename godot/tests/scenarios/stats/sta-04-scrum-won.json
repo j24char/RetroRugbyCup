@@ -1,0 +1,52 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-04-scrum-won",
+  "requirement": "STA-03/SCM-05",
+  "description": "Away knocks on; home wins the scrum on its own feed: home scrumsWon 1, away scrumsLost 1",
+  "seed": 804,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "forceScrum": "win",
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 20,
+  "expected": {
+    "teamStatsInclude": {
+      "home": {
+        "scrumsWon": 1,
+        "scrumsLost": 0
+      },
+      "away": {
+        "scrumsWon": 0,
+        "scrumsLost": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "ref-09-knock-on-offender-regathers-scrum",
+  "requirement": "INF-04/INF-10",
+  "description": "Away knocks on and an away player picks the ball up: the non-offending side never had it, whistle for the scrum",
+  "seed": 609,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "forceScrum": "win",
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 13,
+      "positionM": [
+        47.5,
+        35
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    }
+  ],
+  "stopWhen": {
+    "state": "SCRUM_SETUP",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "lastInfraction": "INF-04 knock-on",
+    "whistleReasonContains": "possession lost",
+    "whistleAward": "scrum",
+    "statesInclude": [
+      "SCRUM_SETUP"
+    ]
+  }
+}

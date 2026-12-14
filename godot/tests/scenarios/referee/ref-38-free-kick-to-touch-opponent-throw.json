@@ -1,0 +1,71 @@
+{
+  "id": "ref-38-free-kick-to-touch-opponent-throw",
+  "requirement": "PEN-03/TCH-02",
+  "description": "From the mark the user kicks directly into touch: unlike a penalty, the away team throws in",
+  "seed": 638,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        14,
+        35
+      ],
+      "exact": true
+    },
+    {
+      "atS": 0.4,
+      "do": "mark_when_available"
+    },
+    {
+      "atS": 4.5,
+      "do": "choose",
+      "option": "kick_territory"
+    },
+    {
+      "atS": 4.7,
+      "do": "aimed_kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        40,
+        -4
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "away",
+    "positionNumber": 10,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 15,
+      "positionM": [
+        14,
+        35
+      ]
+    }
+  ],
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "statesInclude": [
+      "FREE_KICK_OPTIONS",
+      "KICK_TERRITORY",
+      "LINEOUT_SETUP"
+    ],
+    "lastEventContains": "lineout away"
+  }
+}

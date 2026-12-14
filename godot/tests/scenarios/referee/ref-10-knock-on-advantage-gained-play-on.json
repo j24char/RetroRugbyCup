@@ -1,0 +1,67 @@
+{
+  "id": "ref-10-knock-on-advantage-gained-play-on",
+  "requirement": "INF-04/INF-10",
+  "description": "Away knocks on, a home back gathers and runs 10 m: advantage over, play on, no scrum",
+  "seed": 610,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 10,
+      "positionM": [
+        47.5,
+        35
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    },
+    {
+      "atS": 0.9,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 10,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "maxS": 6,
+  "expected": {
+    "lastInfraction": "INF-04 knock-on",
+    "advantageOverContains": "territory",
+    "advantageActive": false,
+    "statesExclude": [
+      "SCRUM_SETUP",
+      "PENALTY_AWARDED"
+    ],
+    "carrierTeam": "home",
+    "state": "OPEN_PLAY"
+  }
+}

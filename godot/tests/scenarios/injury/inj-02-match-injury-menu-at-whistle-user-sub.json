@@ -1,0 +1,78 @@
+{
+  "id": "inj-02-match-injury-menu-at-whistle-user-sub",
+  "requirement": "INJ-04/SUB-01/SUB-02",
+  "description": "Home 6 takes a Match Injury in open play; at the touch whistle the required subs menu opens, the user brings on reserve 1 and play resumes with the lineout",
+  "seed": 702,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 12.0,
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 6,
+      "result": "match_injury"
+    },
+    {
+      "atS": 0.3,
+      "do": "teleport_carrier",
+      "positionM": [
+        50,
+        68.5
+      ]
+    },
+    {
+      "atS": 0.3,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        0,
+        1
+      ],
+      "magnitude": 1.0
+    },
+    {
+      "atS": 1.0,
+      "do": "substitute",
+      "positionNumber": 6,
+      "reserveIndex": 0
+    },
+    {
+      "atS": 1.5,
+      "do": "close_subs"
+    }
+  ],
+  "expected": {
+    "statesInclude": [
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP"
+    ],
+    "subsUsedHome": 1,
+    "pendingInjuriesHome": 0,
+    "subMenuOpen": false,
+    "onFieldHome": 15,
+    "slotsInclude": {
+      "home_06": {
+        "id": "home-b1",
+        "injured": false,
+        "number": 6
+      }
+    }
+  }
+}

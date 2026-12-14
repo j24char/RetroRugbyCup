@@ -1,0 +1,58 @@
+{
+  "id": "ref-29-penalty-kick-to-touch-own-throw",
+  "requirement": "PEN-01.2/TCH-02",
+  "description": "The user kicks the penalty directly into touch: home keep the throw at the lineout",
+  "seed": 629,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        40,
+        35
+      ]
+    },
+    {
+      "atS": 1.8,
+      "do": "choose",
+      "option": "kick_territory"
+    },
+    {
+      "atS": 2.0,
+      "do": "aimed_kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        62,
+        -4
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "maxS": 10,
+  "expected": {
+    "statesInclude": [
+      "KICK_TERRITORY",
+      "OPEN_PLAY",
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP"
+    ],
+    "lastEventContains": "penalty kicked to touch -> lineout home"
+  }
+}

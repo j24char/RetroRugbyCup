@@ -1,0 +1,37 @@
+{
+  "id": "ref-06-tackler-rolls-away-no-penalty",
+  "requirement": "INF-03/TKL-10/TKL-11",
+  "description": "The tackler rolls out of the channel within 1.5 s: no penalty and the 9 recovers",
+  "seed": 606,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 6,
+  "expected": {
+    "infractionsCount": 0,
+    "statesInclude": [
+      "BREAKDOWN",
+      "OPEN_PLAY"
+    ],
+    "carrierTeam": "home",
+    "carrierPosition": 9
+  }
+}

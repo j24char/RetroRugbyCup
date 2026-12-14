@@ -1,0 +1,42 @@
+{
+  "id": "inj-01-minor-knock-debuff",
+  "requirement": "INJ-02/INJ-03",
+  "description": "A scripted Minor Knock on the home 12: he stays on, flagged for MINOR_KNOCK_S, stamina -10",
+  "seed": 701,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 1.0,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 12,
+      "result": "minor_knock"
+    }
+  ],
+  "expected": {
+    "injuriesCount": 1,
+    "onFieldHome": 15,
+    "subsUsedHome": 0,
+    "pendingInjuriesHome": 0,
+    "slotsInclude": {
+      "home_12": {
+        "knock": true,
+        "injured": false,
+        "offField": false,
+        "id": "home-12"
+      }
+    }
+  }
+}

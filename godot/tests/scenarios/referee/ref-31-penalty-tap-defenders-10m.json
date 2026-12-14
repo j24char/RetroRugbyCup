@@ -1,0 +1,52 @@
+{
+  "id": "ref-31-penalty-tap-defenders-10m",
+  "requirement": "PEN-01.3/PEN-04/FRM-05",
+  "description": "The user taps: the home 9 plays from the mark with every defender at least 10 m back",
+  "seed": 631,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        60,
+        35
+      ]
+    },
+    {
+      "atS": 1.8,
+      "do": "choose",
+      "option": "tap"
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 6,
+  "expected": {
+    "statesInclude": [
+      "PENALTY_OPTIONS",
+      "TAP",
+      "OPEN_PLAY"
+    ],
+    "carrierTeam": "home",
+    "carrierPosition": 9,
+    "controlledPosition": 9,
+    "subState": "tap",
+    "nearestOpponentToBallMAtLeast": 9.5
+  }
+}

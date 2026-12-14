@@ -1,0 +1,49 @@
+{
+  "id": "ref-21-whistle-after-time-ends-half",
+  "requirement": "MAT-03/INF-10",
+  "description": "Advantage runs out after the clock has expired: the whistle ends the half instead of a scrum",
+  "seed": 621,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "clockRemainingS": 0.5,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "HALF_TIME",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "statesInclude": [
+      "HALF_TIME"
+    ],
+    "statesExclude": [
+      "SCRUM_SETUP"
+    ],
+    "whistleAward": "scrum"
+  }
+}

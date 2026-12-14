@@ -1,0 +1,58 @@
+{
+  "id": "ref-27-penalty-goal-missed-drop-out",
+  "requirement": "PEN-01.1 [ASSUMPTION]",
+  "description": "The penalty goal misses wide: no points, 22 m drop-out to the defenders",
+  "seed": 627,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        78,
+        35
+      ]
+    },
+    {
+      "atS": 1.8,
+      "do": "choose",
+      "option": "kick_at_goal"
+    },
+    {
+      "atS": 2.0,
+      "do": "aimed_kick",
+      "type": "PLACE",
+      "context": "PENALTY_GOAL",
+      "targetM": [
+        104,
+        52
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "DROP_OUT_SETUP",
+    "count": 1
+  },
+  "maxS": 12,
+  "expected": {
+    "homePoints": 0,
+    "statesInclude": [
+      "KICK_AT_GOAL",
+      "DROP_OUT_SETUP"
+    ],
+    "lastEventContains": "drop-out by away"
+  }
+}

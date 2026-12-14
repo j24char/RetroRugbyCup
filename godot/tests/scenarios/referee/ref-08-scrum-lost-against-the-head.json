@@ -1,0 +1,51 @@
+{
+  "id": "ref-08-scrum-lost-against-the-head",
+  "requirement": "SCM-03/SCM-04/SCM-05",
+  "description": "Same knock-on, but the away pack wins the home feed against the head: away 9 has the ball",
+  "seed": 608,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "away",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "forceScrum": "lose",
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": 1
+    },
+    {
+      "atS": 0.3,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 12,
+      "positionM": [
+        62,
+        8
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 20,
+  "expected": {
+    "statesInclude": [
+      "SCRUM_SETUP",
+      "SCRUM_RESOLUTION",
+      "OPEN_PLAY"
+    ],
+    "carrierTeam": "away",
+    "carrierPosition": 9,
+    "awayScrumsWon": 1,
+    "subState": "scrum_lost"
+  }
+}

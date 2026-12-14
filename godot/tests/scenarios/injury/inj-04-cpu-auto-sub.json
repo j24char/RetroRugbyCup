@@ -1,0 +1,67 @@
+{
+  "id": "inj-04-cpu-auto-sub",
+  "requirement": "INJ-04/SUB-01",
+  "description": "Away 6 (CPU) takes a Match Injury; at the whistle the CPU replaces him with its best reserve (away-b8)",
+  "seed": 704,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 12.0,
+  "stopWhen": {
+    "state": "LINEOUT_SETUP",
+    "count": 1
+  },
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "away",
+      "positionNumber": 6,
+      "result": "match_injury"
+    },
+    {
+      "atS": 0.3,
+      "do": "teleport_carrier",
+      "positionM": [
+        50,
+        68.5
+      ]
+    },
+    {
+      "atS": 0.3,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        0,
+        1
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "expected": {
+    "statesInclude": [
+      "BALL_IN_TOUCH",
+      "LINEOUT_SETUP"
+    ],
+    "subsUsedAway": 1,
+    "pendingInjuriesAway": 0,
+    "subMenuOpen": false,
+    "onFieldAway": 15,
+    "slotsInclude": {
+      "away_06": {
+        "id": "away-b8",
+        "injured": false
+      }
+    }
+  }
+}

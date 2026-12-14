@@ -1,0 +1,41 @@
+{
+  "id": "ref-33-cpu-penalty-goal-in-range",
+  "requirement": "PEN-01/AI-11",
+  "description": "CPU penalty in front of the posts: the CPU kicks at goal",
+  "seed": 633,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        80,
+        35
+      ]
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "stopWhen": {
+    "state": "KICK_AT_GOAL",
+    "count": 1
+  },
+  "maxS": 6,
+  "expected": {
+    "choice": "kick_at_goal",
+    "statesInclude": [
+      "PENALTY_OPTIONS",
+      "KICK_AT_GOAL"
+    ]
+  }
+}

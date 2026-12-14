@@ -1,0 +1,45 @@
+{
+  "id": "ref-04-ruck-already-offside-standing-not-penalised",
+  "requirement": "INF-01 [ASSUMPTION]",
+  "description": "A home player already ahead of the home ruck line when the ruck forms and who does not move is not penalised",
+  "seed": 604,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 13,
+      "positionM": [
+        56,
+        20
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 6,
+  "expected": {
+    "infractionsCount": 0,
+    "statesInclude": [
+      "BREAKDOWN",
+      "OPEN_PLAY"
+    ]
+  }
+}

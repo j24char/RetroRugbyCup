@@ -1,0 +1,32 @@
+{
+  "id": "ref-11-backward-spill-play-on",
+  "requirement": "INF-04",
+  "description": "A ball spilled backward is play-on: no infraction",
+  "seed": 611,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "spill",
+      "dir": -1
+    }
+  ],
+  "maxS": 4,
+  "expected": {
+    "infractionsCount": 0,
+    "statesExclude": [
+      "SCRUM_SETUP"
+    ],
+    "advantageActive": false
+  }
+}

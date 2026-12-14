@@ -1,0 +1,63 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-02-no-assist-outside-window",
+  "requirement": "STA-03",
+  "description": "The 12 receives a pass and runs more than 5 s before scoring: try, but no assist for the passer",
+  "seed": 802,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 9,
+    "positionM": [
+      45,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 12,
+      "positionM": [
+        43,
+        42
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "pass",
+      "to": 12
+    },
+    {
+      "atS": 0.9,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "stopWhen": {
+    "state": "CONVERSION",
+    "count": 1
+  },
+  "maxS": 20,
+  "expected": {
+    "homeTries": 1,
+    "playerStatsInclude": {
+      "home-12": {
+        "tries": 1,
+        "metersGainedAtLeast": 40
+      },
+      "home-9": {
+        "tryAssists": 0,
+        "passesCompleted": 1
+      }
+    }
+  }
+}

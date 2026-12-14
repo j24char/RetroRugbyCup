@@ -1,0 +1,78 @@
+{
+  "id": "ref-18-kick-chase-receiver-runs-5m-onside",
+  "requirement": "INF-02",
+  "description": "The away receiver carries 5 m: the offside home chaser is put onside and may then approach",
+  "seed": 618,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        88,
+        20
+      ]
+    },
+    {
+      "team": "away",
+      "positionNumber": 15,
+      "positionM": [
+        70,
+        35
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        70,
+        35
+      ],
+      "exact": true
+    },
+    {
+      "atS": 2.6,
+      "do": "give_ball",
+      "team": "away",
+      "positionNumber": 15
+    },
+    {
+      "atS": 2.7,
+      "do": "run_player",
+      "team": "away",
+      "positionNumber": 15,
+      "dir": [
+        -1,
+        0
+      ],
+      "magnitude": 1.0
+    },
+    {
+      "atS": 4.2,
+      "do": "move_player",
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        55,
+        33
+      ]
+    }
+  ],
+  "maxS": 4.6,
+  "expected": {
+    "infractionsCount": 0
+  }
+}

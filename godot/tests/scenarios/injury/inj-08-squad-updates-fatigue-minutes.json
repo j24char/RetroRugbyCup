@@ -1,0 +1,41 @@
+{
+  "id": "inj-08-squad-updates-fatigue-minutes",
+  "requirement": "FAT-01/FAT-02/FAT-04",
+  "description": "A tired 10 (stamina 40) plays 3 s: squadUpdates carries his fatigueEnd (100 - stamina) and minutes; unused reserves end at 0",
+  "seed": 708,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 3.0,
+  "stamina": [
+    {
+      "team": "home",
+      "positionNumber": 10,
+      "value": 40
+    }
+  ],
+  "expected": {
+    "squadUpdatesInclude": {
+      "home-10": {
+        "fatigueEndAtLeast": 30,
+        "fatigueEndAtMost": 60,
+        "minutesAtLeast": 1.5,
+        "minutesAtMost": 2.5,
+        "newInjuryMatches": 0
+      },
+      "home-b1": {
+        "fatigueEnd": 0,
+        "minutes": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "ref-05-not-rolling-away-penalty",
+  "requirement": "INF-03/INF-06",
+  "description": "The away tackler stays in the ruck channel past 1.5 s and the home 9 reaches the ball: penalty to home at BP",
+  "seed": 605,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    },
+    {
+      "atS": 0.3,
+      "do": "pin_tackler"
+    }
+  ],
+  "stopWhen": {
+    "state": "PENALTY_AWARDED",
+    "count": 1
+  },
+  "maxS": 14,
+  "expected": {
+    "lastInfraction": "INF-03",
+    "lastInfractionOffending": "away",
+    "statesInclude": [
+      "BREAKDOWN",
+      "OPEN_PLAY",
+      "PENALTY_AWARDED"
+    ],
+    "whistleAward": "penalty"
+  }
+}

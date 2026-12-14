@@ -1,0 +1,57 @@
+{
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "id": "sta-08-conversion-attempted",
+  "requirement": "STA-03",
+  "description": "After the home try the CPU 10 takes the conversion: conversionsAttempted 1 (made only if the posts are hit)",
+  "seed": 801,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 9,
+    "positionM": [
+      88,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 12,
+      "positionM": [
+        86,
+        42
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "pass",
+      "to": 12
+    },
+    {
+      "atS": 0.9,
+      "do": "run_player",
+      "team": "home",
+      "positionNumber": 12,
+      "dir": [
+        1,
+        0
+      ],
+      "magnitude": 1.0
+    }
+  ],
+  "stopWhen": {
+    "state": "PRE_KICKOFF_SETUP",
+    "count": 1
+  },
+  "maxS": 20,
+  "expected": {
+    "playerStatsInclude": {
+      "home-10": {
+        "conversionsAttempted": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "inj-10-exhibition-no-injury-matches",
+  "requirement": "INJ-06/FAT-03",
+  "description": "Exhibition: a Match Injury does not carry over (newInjuryMatches 0)",
+  "seed": 710,
+  "start": "open_play",
+  "userSide": "home",
+  "injuries": true,
+  "subs": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "maxS": 1.0,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "injure",
+      "team": "home",
+      "positionNumber": 6,
+      "result": "match_injury"
+    }
+  ],
+  "expected": {
+    "squadUpdatesInclude": {
+      "home-6": {
+        "newInjuryMatches": 0
+      }
+    }
+  }
+}

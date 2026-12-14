@@ -1,0 +1,52 @@
+{
+  "id": "ref-15-kick-chase-offside-penalty",
+  "requirement": "INF-02/INF-06",
+  "description": "A home winger ahead of the kicker stands within 10 m of where the kick lands: offside, penalty to away",
+  "seed": 615,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 10,
+    "positionM": [
+      40,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 14,
+      "positionM": [
+        74,
+        31
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        72,
+        35
+      ],
+      "exact": true
+    }
+  ],
+  "stopWhen": {
+    "state": "PENALTY_AWARDED",
+    "count": 1
+  },
+  "maxS": 14,
+  "expected": {
+    "lastInfraction": "INF-02",
+    "lastInfractionOffending": "home",
+    "whistleAward": "penalty",
+    "statesInclude": [
+      "PENALTY_AWARDED"
+    ]
+  }
+}

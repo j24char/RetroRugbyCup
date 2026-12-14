@@ -1,0 +1,64 @@
+{
+  "id": "ref-36-mark-called-free-kick-options",
+  "requirement": "PEN-03",
+  "description": "A home back catches the away kick on the full inside his 22 and calls MARK: free kick, no kick at goal",
+  "seed": 636,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "kick",
+      "type": "TOUCH_FINDER",
+      "targetM": [
+        14,
+        35
+      ],
+      "exact": true
+    },
+    {
+      "atS": 0.4,
+      "do": "mark_when_available"
+    }
+  ],
+  "carrier": {
+    "team": "away",
+    "positionNumber": 10,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "home",
+      "positionNumber": 15,
+      "positionM": [
+        14,
+        35
+      ]
+    }
+  ],
+  "autoKickUser": false,
+  "stopWhen": {
+    "state": "FREE_KICK_OPTIONS",
+    "count": 1
+  },
+  "maxS": 8,
+  "expected": {
+    "statesInclude": [
+      "MARK_CALLED",
+      "FREE_KICK_OPTIONS"
+    ],
+    "optionsExclude": [
+      "kick_at_goal"
+    ],
+    "optionsInclude": [
+      "kick_territory",
+      "tap",
+      "scrum"
+    ],
+    "clockPaused": true
+  }
+}

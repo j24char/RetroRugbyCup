@@ -1,0 +1,60 @@
+{
+  "id": "ref-41-cpu-crossing-ruck-line-not-penalised",
+  "requirement": "INF-01",
+  "description": "A CPU away player is carried across the away ruck line while getting back onside: incidental, no penalty, the ruck resolves",
+  "seed": 601,
+  "start": "open_play",
+  "userSide": "none",
+  "parkPlayers": true,
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        54,
+        30
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "atS": 0.2,
+      "do": "tackle"
+    },
+    {
+      "atS": 1.0,
+      "do": "move_player",
+      "team": "away",
+      "positionNumber": 6,
+      "positionM": [
+        47,
+        30
+      ]
+    }
+  ],
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 8,
+  "expected": {
+    "infractionsCount": 0,
+    "advantageActive": false,
+    "statesInclude": [
+      "TACKLE_RESOLUTION",
+      "BREAKDOWN",
+      "OPEN_PLAY"
+    ],
+    "statesExclude": [
+      "PENALTY_AWARDED"
+    ]
+  }
+}

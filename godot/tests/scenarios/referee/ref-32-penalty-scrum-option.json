@@ -1,0 +1,52 @@
+{
+  "id": "ref-32-penalty-scrum-option",
+  "requirement": "PEN-01.4/SCM-01",
+  "description": "The user chooses a scrum: home feed at the mark, home win it",
+  "seed": 632,
+  "start": "open_play",
+  "userSide": "home",
+  "parkPlayers": true,
+  "actions": [
+    {
+      "atS": 0.1,
+      "do": "award",
+      "award": "penalty",
+      "team": "home",
+      "markM": [
+        60,
+        35
+      ]
+    },
+    {
+      "atS": 1.8,
+      "do": "choose",
+      "option": "scrum"
+    }
+  ],
+  "carrier": {
+    "team": "home",
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "autoKickUser": false,
+  "forceScrum": "win",
+  "stopWhen": {
+    "state": "OPEN_PLAY",
+    "count": 2
+  },
+  "maxS": 14,
+  "expected": {
+    "statesInclude": [
+      "PENALTY_OPTIONS",
+      "SCRUM_SETUP",
+      "SCRUM_RESOLUTION",
+      "OPEN_PLAY"
+    ],
+    "carrierTeam": "home",
+    "carrierPosition": 9,
+    "controlledPosition": 9
+  }
+}
