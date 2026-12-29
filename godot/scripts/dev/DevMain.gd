@@ -8,6 +8,10 @@ var overlay_visible: bool = false
 var overlay: Label
 
 func _ready() -> void:
+    if EmbeddedApp.active():
+        # Inside the app there is no dev menu: go straight to the match scene.
+        get_tree().call_deferred("change_scene_to_file", "res://scenes/MatchScene.tscn")
+        return
     ProjectSettings.set_setting("input_devices/pointing/emulate_touch_from_mouse", true)
     get_viewport().size = Vector2i(1280, 720)
     bridge = BridgeAPI.new()

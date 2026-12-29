@@ -71,13 +71,13 @@ func test_inf_10_advantage_status_shows_and_clears() -> void:
 	assert_gte(_run_until(func() -> bool: return not controller.referee.has_advantage(), 360), 0)
 	assert_eq(hud.status_text(), "", "advantage over clears the status line")
 
-func test_pen_03_mark_is_the_context_action_for_one_second() -> void:
+func test_pen_03_mark_is_the_a_button_for_one_second() -> void:
 	_apply("ref-37-mark-not-called-play-on.json")
 	assert_gte(_run_until(func() -> bool: return controller.match_flow.mark_available(), 240), 0)
-	assert_eq(controller.flow.context_action(), TackleBreakdownFlow.ACTION_MARK)
+	assert_eq(controller.flow.a_action(), TackleBreakdownFlow.ACTION_MARK)
 	var window: int = _run_until(func() -> bool: return not controller.match_flow.mark_available(), 120)
 	assert_almost_eq(float(window), float(SimTicks.from_seconds(MatchConstants.MARK_WINDOW_S)), 2.0, "MARK_WINDOW_S")
-	assert_ne(controller.flow.context_action(), TackleBreakdownFlow.ACTION_MARK)
+	assert_ne(controller.flow.a_action(), TackleBreakdownFlow.ACTION_MARK)
 
 func test_inf_11_referee_signals_the_whistle_and_ruck_lines_are_published() -> void:
 	_apply("ref-01-user-offside-contact-penalty.json")

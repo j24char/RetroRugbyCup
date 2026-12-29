@@ -7,10 +7,18 @@ import {
   type ExhibitionSetup,
 } from "../data/matchConfig";
 import { NATIONS } from "../data/nations";
+import type { Overrides } from "../data/overrides";
+import { createTournament } from "../tournament/tournament";
+import type { Tournament } from "../tournament/types";
+import type { MatchRecord, PlayerTotals } from "./stats";
 
-export const SAVE_VERSION = 1;
+/** v2 (M9): the World Cup save holds the whole tournament. v1 saves are upgraded on load. */
+export const SAVE_VERSION = 2;
 export const GAME_KEY = "game";
 export const SETTINGS_KEY = "settings";
+export const OVERRIDES_KEY = "overrides";
+export const HISTORY_KEY = "history";
+export const CAREER_KEY = "career";
 
 export interface KeyValueStore {
   get(key: string): string | null;
@@ -24,18 +32,12 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { musicOn: true };
 
-export interface WorldCupProgress {
-  nationCode: string;
-  seed: number;
-  startedAt: string;
-}
-
 export interface SavedGame {
   version: number;
   mode: "exhibition" | "world_cup";
   updatedAt: string;
   exhibition?: ExhibitionSetup;
-  worldCup?: WorldCupProgress;
+  worldCup?: Tournament;
 }
 
 export function createMemoryStore(
@@ -69,13 +71,39 @@ const knownNation = (code: unknown) =>
 
 /** Returns the saved game, or null when there is none or it cannot be read. */
 export function loadGame(store: KeyValueStore): SavedGame | null {
-  const value = parse(store.get(GAME_KEY)) as SavedGame | null;
-  if (!value || value.version !== SAVE_VERSION) {
+  const value = parse(store.get(GAME_KEY)) as
+    (SavedGame & { worldCup?: unknown }) | null;
+  if (!value || (value.version !== SAVE_VERSION && value.version !== 1)) {
     return null;
   }
   if (value.mode === "world_cup") {
-    return value.worldCup && knownNation(value.worldCup.nationCode)
-      ? value
+    const worldCup = value.worldCup as Partial<Tournament> & {
+      nationCode?: string;
+      seed?: number;
+      startedAt?: string;
+    };
+    if (value.version === 1) {
+      // v1 kept only the chosen nation and seed: start that tournament now.
+      if (!worldCup || !knownNation(worldCup.nationCode)) {
+        return null;
+      }
+      const startedAt = worldCup.startedAt
+        ? new Date(worldCup.startedAt)
+        : new Date();
+      return {
+        ...value,
+        version: SAVE_VERSION,
+        worldCup: createTournament(
+          worldCup.nationCode as string,
+          Number(worldCup.seed ?? 1),
+          startedAt,
+        ),
+      };
+    }
+    return worldCup &&
+      knownNation(worldCup.userNation) &&
+      Array.isArray(worldCup.fixtures)
+      ? (value as SavedGame)
       : null;
   }
   if (value.mode === "exhibition") {
@@ -84,7 +112,7 @@ export function loadGame(store: KeyValueStore): SavedGame | null {
       knownNation(setup.homeCode) &&
       knownNation(setup.awayCode) &&
       isValidSetup(setup)
-      ? value
+      ? { ...value, version: SAVE_VERSION }
       : null;
   }
   return null;
@@ -135,6 +163,53 @@ export function newWorldCupGame(
 ): Omit<SavedGame, "version" | "updatedAt"> {
   return {
     mode: "world_cup",
-    worldCup: { nationCode, seed, startedAt: now.toISOString() },
+    worldCup: createTournament(nationCode, seed, now),
   };
+}
+
+export function worldCupGame(
+  tournament: Tournament,
+): Omit<SavedGame, "version" | "updatedAt"> {
+  return { mode: "world_cup", worldCup: tournament };
+}
+
+// ---- PLY-04 overrides, match history (last 20) and career totals (PRD 11.6) --------------
+
+function loadObject<T>(store: KeyValueStore, key: string, fallback: T): T {
+  const value = parse(store.get(key));
+  return value !== null && typeof value === "object" ? (value as T) : fallback;
+}
+
+export function loadOverrides(store: KeyValueStore): Overrides {
+  return loadObject<Overrides>(store, OVERRIDES_KEY, {});
+}
+
+export function saveOverrides(
+  store: KeyValueStore,
+  overrides: Overrides,
+): void {
+  store.set(OVERRIDES_KEY, JSON.stringify(overrides));
+}
+
+export function loadHistory(store: KeyValueStore): MatchRecord[] {
+  const value = loadObject<MatchRecord[]>(store, HISTORY_KEY, []);
+  return Array.isArray(value) ? value : [];
+}
+
+export function saveHistory(
+  store: KeyValueStore,
+  history: MatchRecord[],
+): void {
+  store.set(HISTORY_KEY, JSON.stringify(history));
+}
+
+export function loadCareer(store: KeyValueStore): Record<string, PlayerTotals> {
+  return loadObject<Record<string, PlayerTotals>>(store, CAREER_KEY, {});
+}
+
+export function saveCareer(
+  store: KeyValueStore,
+  totals: Record<string, PlayerTotals>,
+): void {
+  store.set(CAREER_KEY, JSON.stringify(totals));
 }

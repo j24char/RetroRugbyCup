@@ -26,14 +26,19 @@ func _physics_process(_delta: float) -> void:
 func _ready() -> void:
 	ProjectSettings.set_setting("input_devices/pointing/emulate_touch_from_mouse", true)
 	PlayerScaleModel.set_preset(PlayerScaleModel.default_preset_index())
-	get_window().size = Vector2i(
-		MatchConstants.WINDOW_PRESET_16_9_WIDTH,
-		MatchConstants.WINDOW_PRESET_HEIGHT
-	)
+	if not EmbeddedApp.active():
+		# Desktop harness only: inside the app the WebView decides the size.
+		get_window().size = Vector2i(
+			MatchConstants.WINDOW_PRESET_16_9_WIDTH,
+			MatchConstants.WINDOW_PRESET_HEIGHT
+		)
 	camera = $Camera2D as PitchCamera
 	camera.set_attack_dir(Vector2.RIGHT)
 	bridge = $BridgeAPI as BridgeAPI
-	bridge.use_local_transport()
+	if EmbeddedApp.active():
+		bridge.use_web_transport()
+	else:
+		bridge.use_local_transport()
 	bridge.envelope_received.connect(_on_bridge_envelope)
 	marker = UserMarker.new()
 	marker.name = "UserMarker"
@@ -100,7 +105,6 @@ func _ready() -> void:
 		breakdown_bar_overlay.debug_visible = visible
 	)
 	controller.flow.tackle_system.tackle_made.connect(func(_payload: Dictionary) -> void: ui.set_event_status("tackle_made"))
-	controller.flow.tackle_system.evade_succeeded.connect(func(payload: Dictionary) -> void: ui.set_event_status("evade_succeeded: " + str(payload.get("evade_kind", ""))))
 	controller.flow.breakdown.turnover_won.connect(func(team: String) -> void: ui.set_event_status("TURNOVER won by " + team))
 	match_hud = MatchHud.new()
 	match_hud.name = "MatchHud"
@@ -143,7 +147,12 @@ func _ready() -> void:
 		ui.set_event_status("FULL TIME: %s" % JSON.stringify(result))
 	)
 	controller.teams_spawned.connect(_on_teams_spawned)
-	call_deferred("_send_sample_match")
+	if not EmbeddedApp.active():
+		call_deferred("_send_sample_match")
+	else:
+		ui.set_panel_visible(false)
+		ui.set_event_status("Waiting for match.start from the app")
+		(bridge.transport as WebTransport).call_deferred("flush_pending")
 
 func _process(_delta: float) -> void:
 	if controller == null or controller.controlled_player == null:
@@ -153,7 +162,7 @@ func _process(_delta: float) -> void:
 	var facing_name: String = str(FacingModel.DIRECTIONS[player.facing])
 	var home_name: String = controller.match_definition.home.team_name
 	var away_name: String = controller.match_definition.away.team_name
-	var status: String = "DEFENSE: D=SWITCH" if controller.is_defending else "ATTACK: D=EVADE"
+	var status: String = "DEFENSE: A=SWITCH B=DIVE" if controller.is_defending else "ATTACK: A=PASS B=KICK"
 	var size_status: String = "Body %.0f px / %.1fx | %.1f%% screen | %.1f mm phone" % [
 		PlayerScaleModel.active_body_height_px,
 		PlayerScaleModel.active_display_scale(),
@@ -190,7 +199,7 @@ func _process(_delta: float) -> void:
 			str(controller.away_kit_swapped), str(controller.camera_target_mode == "ball")
 		]
 		+ size_status + "\n"
-		+ "WASD/arrows move  J pass  K kick  L DROP  Tab cycle  M ball  V defense  1-4 size  P subs  F1 debug  F2 panel  F3 stats\n"
+		+ "WASD/arrows move  J = A  K = B (2x K = drop goal)  click = ruck/scrum tap  Tab cycle  M ball  V defense  1-4 size  P subs  F1 debug  F2 panel  F3 stats\n"
 		+ controller.get_pass_debug_text()
 		+ "\n"
 		+ controller.get_kick_debug_text()
@@ -201,7 +210,7 @@ func _process(_delta: float) -> void:
 		+ "\n"
 		+ controller.referee.debug_text()
 	)
-	ui.set_context_action(controller.flow.context_action())
+	ui.set_button_actions(controller.flow.a_action(), controller.flow.b_action(), controller.is_drop_goal_available(controller.controlled_player))
 	match_hud.set_scoreboard(controller.match_flow.scoreboard_text() if controller.match_flow.enabled else "")
 	if ui.defending != controller.is_defending:
 		ui.set_defending(controller.is_defending)
@@ -221,7 +230,19 @@ func _send_sample_match() -> void:
 	bridge.send({"type": "match.start", "payload": parsed})
 
 func _on_bridge_envelope(envelope: Dictionary) -> void:
-	controller.handle_envelope(envelope, true)
+	# Inside the app the teams arrive with their real attributes (no dev ratings).
+	controller.handle_envelope(envelope, not EmbeddedApp.active())
+	if EmbeddedApp.active():
+		match str(envelope["type"]):
+			"match.pause":
+				get_tree().paused = true
+				match_hud.set_status("PAUSED")
+			"match.resume":
+				get_tree().paused = false
+				match_hud.set_status("")
+			"match.quit":
+				controller.match_flow.stop()
+				get_tree().paused = true
 	if envelope["type"] == "settings.update":
 		ui.apply_settings(controller.left_handed, controller.controls_scale)
 	elif envelope["type"] == "engine.error":
@@ -242,7 +263,7 @@ func _on_teams_spawned() -> void:
 		if not BreakdownScenarioRunner.apply(controller, breakdown_fixture):
 			status = "ERROR: breakdown setup failed"
 		else:
-			status = "Breakdown %s | L=contextual C, Space=EVADE/SWITCH, F1 overlay" % str(breakdown_fixture.get("id", "test"))
+			status = "Breakdown %s | J=A (PICK UP), K=B (DIVE), click = add to ruck, F1 overlay" % str(breakdown_fixture.get("id", "test"))
 			ui.set_kick_status({"state": "idle"})
 			breakdown_ground_overlay.debug_visible = true
 			breakdown_bar_overlay.debug_visible = true
@@ -283,6 +304,11 @@ func _on_teams_spawned() -> void:
 			status = "Match-flow scenario %s running" % str(flow_fixture.get("id", "?"))
 		else:
 			status = "ERROR: match-flow scenario setup failed"
+	elif EmbeddedApp.active():
+		# The app's match.start: play the full match (AI, injuries, subs, scrum taps on).
+		controller.match_flow.start_match(controller.match_payload)
+		ui.set_panel_visible(false)
+		status = "Match from the app"
 	elif MatchFlow.play_match_requested:
 		MatchFlow.play_match_requested = false
 		controller.match_flow.start_match(controller.match_payload)
@@ -386,10 +412,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_key_button_event("pass", event.pressed)
 		elif event.keycode == KEY_K:
 			_key_button_event("kick", event.pressed)
-		elif event.keycode == KEY_L:
-			_key_button_event("context", event.pressed)
-		elif event.keycode == KEY_SPACE:
-			_key_button_event("d", event.pressed)
 		elif event.pressed and event.keycode == KEY_TAB:
 			controller.cycle_controlled_player()
 		elif event.pressed and event.keycode == KEY_M:

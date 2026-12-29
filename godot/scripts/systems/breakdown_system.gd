@@ -101,8 +101,8 @@ func start(
 	_configure_roll(rng, side_sign)
 	breakdown_started.emit(bp)
 
-# TKL-11: user tackler rolls automatically with assistedRollAway; AI tacklers roll unless the
-# difficulty-based failure roll hits.
+# TKL-11: the user's tackler always rolls away automatically (INP-02 revision, 2026-12-15:
+# there is no ROLL AWAY button); AI tacklers roll unless the difficulty-based failure roll hits.
 func _configure_roll(rng: MatchRng, side_sign: float) -> void:
 	var is_user: bool = tackler.team_side == user_team
 	var fail_probability: float = 0.0 if is_user else RecoverySystem.roll_away_failure_probability(difficulty)
@@ -113,7 +113,7 @@ func _configure_roll(rng: MatchRng, side_sign: float) -> void:
 		will_fail = fail_roll < fail_probability
 	roll = {
 		"is_user": is_user,
-		"automatic": (not is_user) or assisted_roll_away,
+		"automatic": true,
 		"will_fail": will_fail,
 		"fail_probability": fail_probability,
 		"fail_roll": fail_roll,
@@ -129,24 +129,6 @@ func is_in_ruck_channel(player: RugbyPlayer) -> bool:
 	if not active or player == null:
 		return false
 	return RuckGeometry.in_ruck_channel(player.position_m(), model.ball_m, model.attack_dir)
-
-# Contextual ROLL AWAY (slot C) for a user tackler when assistance is off.
-func manual_roll_available() -> bool:
-	return (
-		roll_away_window_open()
-		and bool(roll.get("is_user", false))
-		and not bool(roll.get("automatic", true))
-		and not bool(roll.get("rolling", false))
-		and not bool(roll.get("done", false))
-	)
-
-func request_roll_away(joystick_y: float) -> bool:
-	if not manual_roll_available():
-		return false
-	if not is_zero_approx(joystick_y):
-		roll["direction"] = signf(joystick_y)
-	_begin_roll()
-	return true
 
 func _begin_roll() -> void:
 	roll["rolling"] = true

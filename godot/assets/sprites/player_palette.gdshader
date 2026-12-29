@@ -13,10 +13,10 @@ uniform vec4 facial_hair_shadow : source_color = vec4(0.06, 0.05, 0.05, 1.0);
 uniform vec4 facial_hair_base : source_color = vec4(0.18, 0.12, 0.10, 1.0);
 uniform vec4 facial_hair_highlight : source_color = vec4(0.34, 0.24, 0.17, 1.0);
 uniform vec4 shirt_primary_shadow : source_color = vec4(0.05, 0.08, 0.15, 1.0);
-uniform vec4 shirt_primary : source_color = vec4(0.12, 0.20, 0.38, 1.0);
+uniform vec4 shirt_primary_base : source_color = vec4(0.12, 0.20, 0.38, 1.0);
 uniform vec4 shirt_primary_highlight : source_color = vec4(0.31, 0.40, 0.61, 1.0);
 uniform vec4 shirt_secondary_shadow : source_color = vec4(0.55, 0.55, 0.55, 1.0);
-uniform vec4 shirt_secondary : source_color = vec4(0.78, 0.78, 0.75, 1.0);
+uniform vec4 shirt_secondary_base : source_color = vec4(0.78, 0.78, 0.75, 1.0);
 uniform vec4 shirt_secondary_highlight : source_color = vec4(0.98, 0.97, 0.88, 1.0);
 uniform vec4 shorts_shadow : source_color = vec4(0.04, 0.06, 0.11, 1.0);
 uniform vec4 shorts_base : source_color = vec4(0.09, 0.13, 0.21, 1.0);
@@ -69,9 +69,9 @@ void fragment() {
 	} else if (palette_index >= 18 && palette_index <= 20) {
 		COLOR = ramp_color(palette_index - 18, skin_shadow, skin_base, skin_highlight);
 	} else if (palette_index >= 21 && palette_index <= 23) {
-		COLOR = ramp_color(palette_index - 21, shirt_primary_shadow, shirt_primary, shirt_primary_highlight);
+		COLOR = ramp_color(palette_index - 21, shirt_primary_shadow, shirt_primary_base, shirt_primary_highlight);
 	} else if (palette_index >= 24 && palette_index <= 26) {
-		COLOR = ramp_color(palette_index - 24, shirt_secondary_shadow, shirt_secondary, shirt_secondary_highlight);
+		COLOR = ramp_color(palette_index - 24, shirt_secondary_shadow, shirt_secondary_base, shirt_secondary_highlight);
 	} else if (palette_index >= 27 && palette_index <= 29) {
 		COLOR = ramp_color(palette_index - 27, shorts_shadow, shorts_base, shorts_highlight);
 	} else if (palette_index == 30) {

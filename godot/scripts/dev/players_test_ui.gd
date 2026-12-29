@@ -33,6 +33,7 @@ var _buttons: Dictionary = {}
 var _joystick: TouchJoystickControl
 var _control_panel: PanelContainer
 var _button_layer: Control
+var _tap_area: Control
 var _debug_label: Label
 var _event_label: Label
 var _scale_slider: HSlider
@@ -43,6 +44,8 @@ var _kick_meter: KickMeter
 var _kick_type_label: Label
 var _cancel_beep: AudioStreamPlayer
 var _cancel_tween: Tween
+var _pick_up_flash: Panel
+var pick_up_flashing: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -138,16 +141,38 @@ func set_kick_status(status: Dictionary) -> void:
 	if status.has("message"):
 		set_event_status(str(status["message"]))
 
-func set_drop_available(available: bool) -> void:
-	var context_button: Button = _buttons.get("context") as Button
-	context_button.disabled = not available
-	context_button.text = "DROP" if available else "—"
+# INP-02: the two buttons show what they do right now (A: PASS / SWITCH / MARK / PICK UP,
+# B: KICK / DIVE). In drop-goal range B reminds the user that a double-tap drops.
+func set_button_actions(a_action: String, b_action: String, drop_in_range: bool = false) -> void:
+	var b_text: String = b_action
+	if b_action == TackleBreakdownFlow.ACTION_KICK and drop_in_range:
+		b_text = "KICK\n2x DROP"
+	_set_button_caption("pass", "A", a_action)
+	_set_button_caption("kick", "B", b_text)
+	_update_pick_up_flash(a_action == TackleBreakdownFlow.ACTION_PICK_UP)
 
-# INP-02/INP-03: slot C shows the current contextual action (ROLL AWAY, PICK UP, RUCK, TACKLE, DROP).
-func set_context_action(action: String) -> void:
-	var context_button: Button = _buttons.get("context") as Button
-	context_button.disabled = action.is_empty()
-	context_button.text = action if not action.is_empty() else "—"
+# PICK UP (A) flashes from the moment the 9 can recover the ball until it is picked up.
+func _update_pick_up_flash(active: bool) -> void:
+	pick_up_flashing = active
+	if _pick_up_flash == null:
+		return
+	if not active:
+		_pick_up_flash.visible = false
+		return
+	var phase: float = fmod(Time.get_ticks_msec() / 1000.0 * MatchConstants.PICK_UP_FLASH_HZ, 1.0)
+	_pick_up_flash.visible = phase < 0.5
+
+func button_caption(button_name: String) -> String:
+	var button: Button = _buttons.get(button_name) as Button
+	return button.text if button != null else ""
+
+func _set_button_caption(button_name: String, letter: String, action: String) -> void:
+	var button: Button = _buttons.get(button_name) as Button
+	if button == null:
+		return
+	var text: String = letter + "\n" + (action if not action.is_empty() else "-")
+	if button.text != text:
+		button.text = text
 
 func set_overlay_visible(value: bool) -> void:
 	overlay_visible = value
@@ -175,10 +200,16 @@ func _build_controls() -> void:
 	_button_layer.name = "GameplayButtons"
 	_button_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_button_layer)
+	# INP-04: taps anywhere outside the controls (ruck joining, scrum push).
+	_tap_area = Control.new()
+	_tap_area.name = "TapArea"
+	_tap_area.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tap_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tap_area.gui_input.connect(_on_tap_area_input)
+	add_child(_tap_area)
+	move_child(_tap_area, 0)
 	_add_gameplay_button("pass", "A\nPASS")
 	_add_gameplay_button("kick", "B\nKICK")
-	_add_gameplay_button("context", "—")
-	_add_gameplay_button("d", "EVADE")
 
 	_control_panel = PanelContainer.new()
 	_control_panel.name = "MockAppPanel"
@@ -285,9 +316,19 @@ func _add_gameplay_button(button_name: String, caption: String) -> void:
 	button.add_theme_font_size_override("font_size", MatchConstants.GAMEPLAY_BUTTON_FONT_SIZE)
 	button.add_theme_color_override("font_color", Color(0.98, 0.96, 0.86))
 	button.add_theme_color_override("font_disabled_color", Color(0.55, 0.56, 0.55))
-	if button_name == "context":
-		button.disabled = true
 	if button_name == "pass":
+		_pick_up_flash = Panel.new()
+		_pick_up_flash.name = "PickUpFlash"
+		_pick_up_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pick_up_flash.visible = false
+		var flash_style: StyleBoxFlat = StyleBoxFlat.new()
+		flash_style.bg_color = MatchConstants.PICK_UP_FLASH_COLOR
+		flash_style.border_color = Color(MatchConstants.PICK_UP_FLASH_COLOR, 1.0)
+		flash_style.set_border_width_all(MatchConstants.PICK_UP_FLASH_BORDER_PX)
+		flash_style.set_corner_radius_all(int(MatchConstants.CONTROL_BUTTON_DIAMETER_PX))
+		_pick_up_flash.add_theme_stylebox_override("panel", flash_style)
+		_pick_up_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		button.add_child(_pick_up_flash)
 		_pass_hold_meter = PassHoldMeter.new()
 		_pass_hold_meter.name = "PassHoldMeter"
 		_pass_hold_meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -342,12 +383,11 @@ func _layout_controls() -> void:
 	var first_x: float = margin if left_side else viewport_size.x - margin - diameter * 2.0 - gap
 	var second_x: float = first_x + diameter + gap
 	var bottom_y: float = viewport_size.y - MatchConstants.CONTROL_BOTTOM_MARGIN_PX - diameter
-	var top_y: float = bottom_y - diameter - gap
+	# Two buttons on a diagonal, like a handheld's A / B (B a little higher).
+	var top_y: float = bottom_y - diameter * MatchConstants.GAMEPLAY_BUTTON_B_RAISE
 	var placements: Dictionary = {
-		"pass": Vector2(first_x, top_y),
-		"kick": Vector2(second_x, top_y),
-		"context": Vector2(first_x, bottom_y),
-		"d": Vector2(second_x, bottom_y)
+		"pass": Vector2(first_x, bottom_y),
+		"kick": Vector2(second_x, top_y)
 	}
 	for button_name: String in placements:
 		var button: Button = _buttons[button_name]
@@ -448,9 +488,17 @@ func _on_scale_changed(value: float) -> void:
 	settings_update.emit({"leftHanded": left_handed, "controlsScale": controls_scale})
 
 func _update_switch_label() -> void:
-	var button: Button = _buttons.get("d") as Button
-	if button != null:
-		button.text = "SWITCH" if defending else "EVADE"
+	pass
+
+# Only mouse-button events count: on phones Godot turns each touch into one (emulated) mouse
+# press, so listening to InputEventScreenTouch as well would count every tap twice.
+func _on_tap_area_input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton:
+		return
+	var mouse: InputEventMouseButton = event as InputEventMouseButton
+	if mouse.pressed and mouse.button_index == MOUSE_BUTTON_LEFT:
+		button_event.emit("tap", true)
+		button_event.emit("tap", false)
 
 func _play_cancel_feedback(message: String) -> void:
 	set_event_status(message)

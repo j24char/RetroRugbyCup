@@ -57,8 +57,11 @@ static func state_animation(state: String) -> String:
 	return ""
 
 static func load_texture() -> Texture2D:
+	# Read the PNG bytes ourselves (not the imported texture: its alpha channel holds palette
+	# slots). The web export ships the raw file through the preset's include filter.
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(ATLAS_PATH)
 	var image: Image = Image.new()
-	var result: Error = image.load(ProjectSettings.globalize_path(ATLAS_PATH))
+	var result: Error = image.load_png_from_buffer(bytes) if not bytes.is_empty() else ERR_FILE_NOT_FOUND
 	if result != OK:
 		push_error("ART-06: Indexed player atlas is missing; run generate_player_atlas.gd")
 		return null

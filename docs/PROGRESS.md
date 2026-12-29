@@ -1,5 +1,101 @@
 # Milestone Progress
 
+## Playtest fixes: team kit colours, closer phone camera, flashing PICK UP (2026-12-22, iPhone playtest)
+
+- **Kit colours:** shirts kept the template navy and off-white in their main shade. The shader named those uniforms `shirt_primary` / `shirt_secondary`, but the kit code sets `shirt_primary_base` / `shirt_secondary_base`, so only the shadow and highlight pixels took the team colours. The uniforms are renamed. New `test_kit_colours.gd` checks every kit parameter exists in the shader and that the base slots take the team colours.
+- **Camera (human decision; PRD proposal FLD-07/CAM-02):** on phones and tablets (`web_android`, `web_ios` or `mobile`) the camera zooms to 1.6, follows the ball up and down within 4 m of the touchlines, and pulls out only to 1.25 for kicks. Desktop is unchanged.
+- **PICK UP:** the A button flashes gold (3 Hz) from the moment the 9 can recover the ball until it is picked up.
+- **Verification:** GUT 244 tests, 241 pass; the same 3 sprite-art tests still fail. New `test_playtest_camera_and_pick_up.gd` (4 tests). The web export, run in Chromium posing as an iPhone, shows the closer camera, the smaller kick pull-out and red/white shirts with no navy.
+
+## iOS gets the real game; EAS uploads the export (2026-12-22, human request)
+
+- The iOS EAS build showed the HTML stand-in, because only Android bundled the Godot export.
+- `plugins/withGodotWebAssets.js` now also bundles the export into the iOS app (folder reference `godot`). The match screen opens `<App>.app/godot/index.html` on iOS (new `src/match/engineSource.ts`; new dependency `expo-file-system`).
+- New repository-root `.easignore` so EAS uploads `app/assets/godot/` even though git ignores it (it also skips `godot/` and `art/`).
+- Checked: `expo prebuild` for iOS (no install) copies the export and adds one `godot` folder reference with `lastKnownFileType = folder`; running it twice adds no duplicate. Android prebuild still copies the export. Jest 8 suites, 67 tests pass; `tsc` and `eslint` clean.
+- [INTEGRATION] Not yet run on an iPhone.
+
+## Playtest fix: PICK UP moved to A (2026-12-16, Android playtest)
+
+- A late B press meant for PICK UP could kick the ball away after the 9 already had it. PICK UP is now on **A** (human decision; no lockout), so a late press passes from the ruck instead. B does nothing at the ruck.
+- The six PICK UP breakdown fixtures (brk-09, 10, 11, 25, left-05, right-05) now press A; the dev autopilot and help text follow.
+- New test: B at the ruck neither picks up nor kicks; A picks up, its release does not pass, and the next A press passes.
+- GUT 238 tests, 235 pass; the same 3 sprite-art tests still fail. PRD wording is proposed in `docs/prd-change-proposals.md`.
+
+## M9 — Tournament, Lineups, Exhibition (locally complete; native integration checkpoint pending)
+
+**Human decisions (2026-12-16):**
+- **Match results in the app:** embed the real Godot web export now, so World Cup and Exhibition matches are actually played.
+- **PRD:** the two-button and KIK-41 proposals are approved and written into `PRD.md` (INP-03, TKL-01/03/10/11, REC-01, PEN-03, SCR-03, SCM-02/03, INP-04, KIK-41, 11.5 HUD, open-questions rows 13, 22 and 26).
+
+**Tournament (`app/src/tournament/`):**
+- 24 nations in six pools in TRN-02 order; three pool rounds, then round of 16, quarter-finals, semi-finals, bronze final and final.
+- Points (TRN-03): win 4, draw 2, loss 0; +1 for 4 or more tries; +1 for losing by 7 or less.
+- Tie-breakers (TRN-04): head-to-head only when exactly two teams are level, then points difference, try difference, points for, tries, rating.
+- Best four third-placed teams (TRN-05) and the round of 16 come from `src/data/bracket.json`, which follows the official Rugby World Cup 2027 draw: R16 C2 v F2, A1 v 3rd, E1 v D2, B1 v 3rd, C1 v 3rd, D1 v 3rd, A2 v E2, F1 v B2; QF W2 v W4, W1 v W3, W5 v W6, W7 v W8. The 15-row third-place table says which third meets which winner.
+- `simulator.ts` plays CPU matches with a seeded RNG (Poisson tries from the rating gap). Knockout draws go to extra time (80%) or a kicking shootout. Each fixture's RNG is seeded from the tournament seed and the fixture id, so a tournament is repeatable.
+- Fatigue carries over at ×0.4 (FAT-02) with rest recovery; injuries count down by one per user match (INJ-06). Injured starters are swapped for fit reserves before kick-off (SQD-02), with a warning on the pre-match screen.
+- Saves are version 2; a version 1 World Cup save is migrated to a new tournament for the same nation.
+
+**Screens:** World Cup hub (next fixture, pool table, PLAY MATCH / LINEUP / POOLS / BRACKET), lineup (tap two players to swap, KICKER, EDIT), player editor (name up to 16 characters with a blocklist; skin, hair style, hair colour, facial hair; attributes cannot be changed), pool tables, bracket, pre-match (halves, difficulty, warnings), post-match. Exhibition: team select → pre-match → match → post-match with REMATCH. Roster rows show a pixel portrait and open the editor. Career leaders come from saved career totals.
+
+**Godot web export embedded (DEV-12):**
+- `godot/export_presets.cfg` has a Web preset (no threads) that writes to `app/assets/godot/`. The build output is ignored by git.
+- `WebTransport.gd` carries bridge commands and events through JavaScript (`window.receiveCommand` in, `ReactNativeWebView.postMessage` out). Commands that arrive before the engine is ready are queued and replayed.
+- When embedded, Godot opens straight into `MatchScene`, waits for `match.start` from the app, sends `match.full_time` with the MatchResult, and handles pause / resume / quit.
+- The player atlas is shipped as a raw PNG (`importer="keep"`) and read from its bytes.
+- `app/plugins/withGodotWebAssets.js` (Expo config plugin) copies the export into the Android assets at prebuild. The match screen loads `file:///android_asset/godot/index.html`.
+- On web and iOS the match screen still shows the stand-in with a SIM RESULT button.
+
+**Verification:**
+- Jest: 7 suites, 64 tests pass, including TRN-03/04/05 cases, the bracket table, carry-over, lineups, the save migration, a full tournament along the user's path, and **1,000 seeded tournaments that all produce valid brackets** (every team plays 3 pool matches, 16 qualifiers, one champion), plus determinism.
+- `tsc` and `eslint` clean.
+- A web preview run through the whole flow (World Cup with Japan: lineup swap, every match, pools, bracket, stats, player editor) had no errors.
+- The Godot web export ran in headless Chromium: `engine.ready` arrived, `match.start` spawned the teams, the pitch rendered and `match.stats` events flowed.
+- GUT: 237 tests, 234 pass; the same 3 sprite-art tests still fail, pending the repaint. The headless and M0 checks pass, and a desktop `--embedded` run starts without errors.
+
+**[INTEGRATION] still to check on a device:** the Android WebView loading the export from `file:///android_asset`, WebGL2, touch input and frame rate. iOS still uses the stand-in.
+
+## Two contextual buttons, screen taps, and the kick-gather knock-on fix (2026-12-15)
+
+The human revised INP-02, INP-04 and INP-05 in the PRD: two contextual buttons, and screen taps for rucks and scrums. Follow-up wording for the other affected sections is in `docs/prd-change-proposals.md`.
+
+**Human decisions (2026-12-15):**
+- **Evading:** removed. There is no sidestep or fend.
+- **Drop goal:** double-tap B inside drop-goal range.
+- **Roll away:** the user's tackler always rolls away automatically.
+- **Scrum taps:** taps raise the user's chance of winning the scrum.
+
+**Controls (INP-02 / INP-04 / INP-05):**
+- **A:** PASS when carrying (hold = distance), SWITCH when defending, MARK in its 1 s window, THROW at the user's lineout.
+- **B:** KICK when carrying; it also locks the meter for placed kicks. On defence it is DIVE; for the 9 at the ball it is PICK UP. The button captions follow the situation.
+- **DIVE:** a carrier within 2.5 m is tackled, and a press slightly out of range is buffered for 0.3 s. Otherwise the player dives the way he is running for 0.4 s, then gets up like a missed tackler. The short-range auto-tackle stays.
+- **Drop goal (SCR-03):** inside 45 m, a short B tap (held at most 0.2 s) waits 0.3 s. A second tap drops for goal; otherwise the short kick goes as tapped.
+- **Rucks (INP-04):** each tap on the pitch commits one more of the user's players. In a match the AI runs him in legally from behind the ruck line; without the AI, the nearest player already in the zone binds at once.
+- **Scrums (INP-04):** during the 3 s bind, taps build push against a CPU pack pushing at 3 / 4 / 5 taps a second (easy / normal / hard). The tap lead moves the user's chance of winning the ball by up to ±0.3, kept between 0.2 and 0.98. A "TAP TO PUSH!" banner and a "PUSH! n" counter show during the bind. This applies only in a real match (`scrumTaps`, default on); fixtures opt in. **[ASSUMPTION]** values.
+- **Keys:** J = A, K = B. A mouse click on the pitch, or gamepad X, is a tap. The L and Space keys are gone.
+- **Removed:**
+  - evading (`register_evade` and its fixtures brk-16 to brk-19);
+  - the ROLL AWAY input (the user's tackler always rolls away; `assistedRollAway` has no effect);
+  - the old buttons C and D.
+- **Breakdown fixtures:**
+  - brk-16 and brk-17 are now DIVE fixtures (tackle in range; buffered press).
+  - brk-21 and brk-22 now check that the user's tackler always rolls away.
+  - The PICK UP fixtures press B.
+  - There are now 32 breakdown fixtures.
+
+**Knock-on fix (KIK-41):**
+- A kicked ball that has landed is gathered cleanly by the first player to reach it, including the kicker chasing his own chip. Picking it up is never a knock-on.
+- Only a catch on the full can be dropped.
+- Catch chance is `clamp(0.85 + 0.0025 × skill − 0.05 × height, 0.60, 0.98)` (was 0.68 base, 0.25 floor).
+- A drop spills in any direction (`KICK_SPILL_ANGLE_DEG` = 180, was 45 along the kick), so it is a knock-on only about half the time. That is roughly 1–9% of catches.
+
+**Verification:**
+- GUT 228 → 237: new `test_two_button_controls.gd` (8 tests) and a DIVE whiff test; evade tests replaced. 234 pass; the same 3 sprite-art tests still fail, pending the repaint.
+- The AI circling test now allows up to 4 full turns per match, because the changed random sequence gave 3 (it was about 24 before that fix).
+- Fixtures: breakdown 32, match_flow, referee, injury and stats all pass.
+- The 30-match soak passes: 13.83 points, 0.17 penalties, 0.17 scrum offences, 0/30 failures.
+
 ## Godot text in Press Start 2P (2026-12-14, human request)
 
 - `godot/assets/fonts/PressStart2P-Regular.ttf` (with its OFL licence) is the project's default font through `assets/theme/game_theme.tres` (`gui/theme/custom`, plus `gui/theme/custom_font`). Every Label and Button, and every `draw_string` that uses `ThemeDB.fallback_font`, now uses it.

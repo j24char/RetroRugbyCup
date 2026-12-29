@@ -329,7 +329,7 @@ All rules below are authoritative. Implement as an explicit finite state machine
 
 - **SCR-01** A try also requires the carrier to be in possession when grounding. A grounded try ends play: the scoring side takes the conversion, then the conceding side kicks off (SCR-04).
 - **SCR-02** **Conversion.** The kick is taken from a spot on the line **perpendicular to the try line through the grounding point, into the field of play** (i.e., same y as the grounding point, x measured back from the try line toward halfway). Default distance from the try line `CONV_DEFAULT_D_M = 12`; the kicker may adjust it with the joystick between `CONV_MIN_D_M = 2` and `CONV_MAX_D_M = 40` before kicking. Kicker = the team's **primary kicker**. **When the user's team scores a try, the user MUST kick the conversion** using the Section 7.9 meter; there is **no skip**. When the AI team scores, the conversion is resolved automatically (animation + probability from the kicker's `kicking`, difficulty, and kick angle/distance).
-- **SCR-03** **Drop goal.** A contextual `DROP` action appears for the ball carrier within `DROP_GOAL_RANGE_M = 45` of the opposing posts. The ball is dropped, bounces (`DROP_BOUNCE_S = 0.35`, during which the kicker can still be tackled and the kick is lost), and is struck using the meter. It scores if it passes between the uprights and above the crossbar (Section 7.9). An un-bounced strike never scores.
+- **SCR-03** **Drop goal.** A contextual `DROP` action appears for the ball carrier within `DROP_GOAL_RANGE_M = 45` of the opposing posts. The ball is dropped, bounces (`DROP_BOUNCE_S = 0.35`, during which the kicker can still be tackled and the kick is lost), and is struck using the meter. It scores if it passes between the uprights and above the crossbar (Section 7.9). An un-bounced strike never scores. **Control:** with only two buttons there is no `DROP` button; inside `DROP_GOAL_RANGE_M` a quick double-tap of B (second tap within 0.3 s; first tap held at most 0.2 s) drops for goal, while a single short tap still kicks 0.3 s later.
 - **SCR-04** After a try (and its conversion attempt), a penalty goal, or a drop goal, the **conceding team kicks off** (Section 7.5).
 - **SCR-05** A successful penalty goal or drop goal ends play (kickoff by the conceding team).
 
@@ -421,7 +421,7 @@ Formations are data files (`godot/data/formations/*.json`) mapping position numb
 
 **Catching, marks, and contests.**
 - **KIK-40** The nearest eligible player of either team within `CATCH_RADIUS` of the shadow at landing time can catch; contested catches resolve with a `strength`/`speed`/`agility` roll. A catch on the full by a defender inside their own 22 m line enables the `MARK` action (Section 7.13).
-- **KIK-41** A dropped catch can produce a **knock-on** (Section 7.12).
+- **KIK-41** Only a catch of a kick **in the air** can be dropped. A ball that has landed is gathered cleanly by the first player to reach it and is never a knock-on. Catch chance on the full: `clamp(0.85 + 0.0025 × skill − 0.05 × height, 0.60, 0.98)`. A dropped catch spills in any direction and is a **knock-on** only if it goes forward (Section 7.12, INF-04), so about 1–9% of catches end in a knock-on.
 
 ### 7.10 Passing
 - **PAS-01** The user passes with the **Pass button** while moving the **joystick** to indicate **direction**. **The pass fires on button release. A short tap passes to the nearest eligible player in that direction; the longer the button is held, the further the selected target.** While held, a target ring updates live (PAS-03).
@@ -441,19 +441,19 @@ Formations are data files (`godot/data/formations/*.json`) mapping position numb
 
 ### 7.11 Tackles, breakdown, and ball recovery
 **Tackle**
-- **TKL-01** A tackle is attempted when a defender is within `TACKLE_RADIUS` of the carrier and performs the tackle (user: `TACKLE` button; AI: automatic; user defenders may also auto-tackle at very short range).
+- **TKL-01** A tackle is attempted when a defender is within `TACKLE_RADIUS` of the carrier and performs the tackle (user: `DIVE` (B) — a carrier within 2.5 m is tackled, and a press slightly out of range is buffered 0.3 s; otherwise the player dives the way he is running for 0.4 s and gets up like a missed tackler; AI: automatic; user defenders may also auto-tackle at very short range).
 - **TKL-02** Success = `f(tackler.tackling, tackler.strength, carrier.strength, carrier.agility, carrier.speed, approach angle, number of tacklers)`. Seeded RNG; `TackleSystem.gd`.
-- **TKL-03** **Evade** (`EVADE` button): either a **sidestep** (joystick flick perpendicular; success window scales with `agility`) or a **fend/hand-off** (when a defender is in front; contest of `strength`). A successful evade avoids the tackle; the failed tackler stumbles for `TACKLER_STUMBLE_S = 0.8`.
+- **TKL-03** **Evading is removed** (human decision, two-button controls): carriers no longer sidestep or fend. A tackler who misses (including a whiffed dive) stumbles for `TACKLER_STUMBLE_S = 0.8`.
 - **TKL-04** On a successful tackle, the **tackled player and the tackler go to the ground** (`fall_tackled`, `fall_tackler`) and **remain on the ground** (cannot move, tackle, pass, or ruck) **until the ball is recovered**. The ball is placed on the ground at the tackled player (`ON_GROUND_AT_BREAKDOWN`).
 - **TKL-05** The tackle location is the **breakdown point** `BP` (x, y).
 - **TKL-06** Tackles are collisions: they also feed the **injury check** (Section 7.15) and **fumble check** (Section 7.12, knock-on).
 
 **Rolling away**
-- **TKL-10** For `ROLL_AWAY_S = 1.5` after a tackle, the grounded **tackler** may **roll away** (`grounded_ruck` state): a contextual `ROLL AWAY` input moves the tackler out of the **ruck channel** (a strip `RUCK_CHANNEL_W_M = 2` wide extending from the ball toward the attacking team's own try line, along x, i.e., the scrum-half's approach lane) while remaining grounded. The tackler stays down until recovery either way.
-- **TKL-11** Setting `assistedRollAway` (default **on**) rolls the user's tackler automatically. AI tacklers roll away automatically, failing with a probability set by difficulty (hard: 2%, normal: 6%, easy: 12%). See INF-03 for the penalty.
+- **TKL-10** For `ROLL_AWAY_S = 1.5` after a tackle, the grounded **tackler** may **roll away** (`grounded_ruck` state): a contextual `ROLL AWAY` input moves the tackler out of the **ruck channel** (a strip `RUCK_CHANNEL_W_M = 2` wide extending from the ball toward the attacking team's own try line, along x, i.e., the scrum-half's approach lane) while remaining grounded. The tackler stays down until recovery either way. There is no `ROLL AWAY` input: the user's tackler always rolls away automatically (TKL-11).
+- **TKL-11** The user's tackler always rolls away automatically (the `assistedRollAway` setting no longer has an effect). AI tacklers roll away automatically, failing with a probability set by difficulty (hard: 2%, normal: 6%, easy: 12%). See INF-03 for the penalty.
 
 **Ball recovery**
-- **REC-01** The **9 (scrum-half) of the team in possession** runs to `BP` and recovers the ball. For the **user's team**, when the 9 reaches `PICKUP_RADIUS` of the ball and `BRK_MIN_S` has elapsed, a **`PICK UP`** button becomes active; pressing it makes the 9 pick up the ball **and switches user control to the 9**. For **CPU teams**, the 9 picks up the ball a random `0.5–2.0 s` after reaching the breakdown.
+- **REC-01** The **9 (scrum-half) of the team in possession** runs to `BP` and recovers the ball. For the **user's team**, when the 9 reaches `PICKUP_RADIUS` of the ball and `BRK_MIN_S` has elapsed, **`PICK UP`** (the B button) becomes active; pressing it makes the 9 pick up the ball **and switches user control to the 9**. For **CPU teams**, the 9 picks up the ball a random `0.5–2.0 s` after reaching the breakdown.
 - **REC-02** If the tackled player is the 9, the **10 (fly-half)** recovers. If the 10 is unavailable (grounded, injured, or the tackler), the nearest standing teammate recovers.
 - **REC-03** When the ball is recovered (`RECOVERED`), the tackled player and tackler **get up** (`GET_UP_S = 0.8`) and play resumes (`OPEN_PLAY`).
 - **REC-04** Recovery is blocked if the turnover rule triggers.
@@ -490,13 +490,13 @@ The `RefereeManager` monitors rules in real time and applies **advantage** befor
   3. **Tap**: a quick restart; the ball is placed, the 9 (or nearest player) taps and play continues; defenders must be 10 m back (FRM-05).
   4. **Scrum**: scrum at the mark with the non-offending team's feed (Section 7.14).
 - **PEN-02** The penalty options menu pauses the clock (MAT-02).
-- **PEN-03** **Mark (fair catch).** When a defender **cleanly catches an opponent's kick on the full inside their own 22 m line**, a `MARK` button appears for `MARK_WINDOW_S = 1.0`; pressing it (user) or AI decision (probability by difficulty) calls a **mark**. Play stops; the catching team gets a **free kick** from the spot with options: **Kick** (no goal attempt), **Tap**, **Scrum**. If the button is not pressed, play continues.
+- **PEN-03** **Mark (fair catch).** When a defender **cleanly catches an opponent's kick on the full inside their own 22 m line**, `MARK` (the A button) is active for `MARK_WINDOW_S = 1.0`; pressing it (user) or AI decision (probability by difficulty) calls a **mark**. Play stops; the catching team gets a **free kick** from the spot with options: **Kick** (no goal attempt), **Tap**, **Scrum**. If the button is not pressed, play continues.
 - **PEN-04** Penalty/free-kick kicker = primary kicker by default; for a tap, the nearest 9.
 
 ### 7.14 Scrums
 - **SCM-01** Scrums are awarded for knock-on/forward pass (INF-04), short kickoffs (KO-04), or as a chosen penalty/free-kick option. The **feed** goes to the non-offending team.
-- **SCM-02** Formation: FRM-04. Scrum resolution is automatic, with a 3 s animation (`scrum_bind`), no player input `[ASSUMPTION]`.
-- **SCM-03** Feed team wins the ball with probability `p = clamp(0.80 + 0.005 × (feedPackStrength − oppPackStrength), 0.55, 0.95)`, where `packStrength` is the mean `strength` of positions 1–8 (stamina-adjusted). Otherwise the opposition wins the ball against the head.
+- **SCM-02** Formation: FRM-04. Scrums take 3 s (`scrum_bind`). In scrums involving the user's team, screen taps during the bind push (INP-04); CPU-vs-CPU scrums have no input.
+- **SCM-03** Feed team wins the ball with probability `p = clamp(0.80 + 0.005 × (feedPackStrength − oppPackStrength), 0.55, 0.95)`, where `packStrength` is the mean `strength` of positions 1–8 (stamina-adjusted). Otherwise the opposition wins the ball against the head. When the user's team is in the scrum, `lead = clamp((userTaps − cpuTaps) / 8, −1, 1)`, where the CPU pushes at 3 / 4 / 5 taps a second (easy / normal / hard); the user's chance of winning the ball moves by `lead × 0.3`, kept within 0.2–0.98. CPU-vs-CPU scrums use `p` unchanged.
 - **SCM-04** The winning team's 9 receives the ball at the scrum base (user control switches to the 9 if it is the user's team); play continues from `OPEN_PLAY`.
 - **SCM-05** Stats: scrums won/lost per team.
 
@@ -531,15 +531,14 @@ No maul (offside "Ruck/Maul" applies to the ruck only), no yellow/red cards, no 
 
 - **INP-01** On-screen virtual **joystick** (left-bottom by default; mirrored for left-handed setting), Retro Bowl-like size and feel.
 - **INP-02** Right-side buttons (≥ 56 dp, pixel-art):
-  - **A: PASS** (hold = distance, PAS-01; also throws lineouts).
-  - **B: KICK** (hold-to-charge, KIK-30; also taps to lock the oscillating meter).
-  - **C: Contextual** — `TACKLE` (defending), `RUCK` (join breakdown), `PICK UP` (scrum-half at the ball), `ROLL AWAY` (grounded tackler, 1.5 s window), `MARK` (after a catch inside own 22), `DROP` (drop goal when in range).
-  - **D: `EVADE`** when attacking (sidestep/fend), **`SWITCH`** when defending.
-- **INP-03** Contextual rules: carrying = joystick moves, `PASS`/`KICK`/`EVADE`; defending = `TACKLE`/`SWITCH`; near BP = `RUCK`; the 9 at the ball = `PICK UP`.
-- **INP-04** Keyboard fallback for web: arrows/WASD + `J` pass, `K` kick, `L` contextual, `Space` evade/switch.
-- **INP-05** Haptics: light on pass, medium on tackle, success on score, warning on injury/whistle. Toggleable.
-- **INP-06** All input is processed in Godot. TS sends only `settings.update`.
-- **INP-07** In-match menus (penalty options, free-kick options, tactical/substitution menu, pause) are Godot overlays, touch-first, readable at default scale.
+  - **A: Contextual** - offense = `PASS` (hold = distance, PAS-01; also throws lineouts), defense = `SWITCH` (switch character control), receiving kick = `MARK` (for a catch inside own 22)
+  - **B: Contextual** - offense = `KICK` (hold-to-charge, KIK-30; also taps to lock the oscillating meter), defense = `DIVE` (dive in travelled direction), ruck = `PICK UP` (scrum-half at the ball)
+- **INP-03** Contextual rules: carrying = joystick moves, `PASS` (A) / `KICK` (B); defending = `SWITCH` (A) / `DIVE` (B); catch inside own 22 = `MARK` (A); the 9 at the ball = `PICK UP` (B); user lineout = A throws in; placed kicks = B locks the meter. A screen tap adds a player to a ruck or pushes in a scrum (INP-04).
+- **INP-04** Screen tap/click - add a player to a ruck with each tap, builds momentum for team during scrum. Each ruck tap commits one more of the user's players; he runs in from behind his ruck line and binds on arrival. Scrum taps follow SCM-03.
+- **INP-05** Keyboard fallback for web: arrows/WASD + `J` associate with "A" button, `K` associate with "B" button.
+- **INP-06** Haptics: light on pass, medium on tackle, success on score, warning on injury/whistle. Toggleable.
+- **INP-07** All input is processed in Godot. TS sends only `settings.update`.
+- **INP-08** In-match menus (penalty options, free-kick options, tactical/substitution menu, pause) are Godot overlays, touch-first, readable at default scale.
 
 ---
 
@@ -653,7 +652,7 @@ Modeled on the 2027 men's World Cup format. The tournament has an original name;
 
 ### 11.5 In-match HUD (Godot)
 - Top: team names/colors, scores, running clock, half indicator, advantage banner area.
-- Left-bottom: joystick. Right-bottom: buttons A–D (INP-02).
+- Left-bottom: joystick. Right-bottom: buttons A and B (INP-02).
 - Controlled-player marker and off-screen arrow (MKR-01/02), breakdown timer bar, ruck offside overlay, "no pass" shake, score banners (`TRY!`, `CONVERSION!`, `PENALTY GOAL!`, `DROP GOAL!`), kick meter and trajectory overlay, penalty/free-kick menu, tactical/substitution menu.
 
 ### 11.6 Persistence (TS)
@@ -842,7 +841,7 @@ Each milestone has exit criteria; finish one (with tests) before the next. **All
 | 10 | "Y-axis 3x" was written for Retro Bowl's vertical field | **Resolved:** the 3x applies to the pitch **width** (touch to touch, now the vertical screen dimension) because Retro Bowl's field is too long and skinny; the try-line-to-try-line length matches Retro Bowl's long dimension (FLD-02/03) |
 | 11 | Clock: "only half and injury" vs. earlier "running clock through whistles" | Clock runs through whistles/restarts; **paused only** for half/full time, decision menus, kicks at goal, and the injury substitution prompt (MAT-02) |
 | 12 | Injury stops play vs. "stops at the next whistle" | Injured player goes down; play continues to the **next whistle**, then the clock pauses for the substitution prompt (PLY-12, INJ-04) |
-| 13 | "Tackler stays down until the ball is recovered" vs. "not rolling away > 1.5 s" | Tackler stays grounded but may **roll away** out of the ruck channel within 1.5 s; the penalty applies only if the tackler still obstructs the scrum-half's route (TKL-10, INF-03); user roll-away is **assisted by default** |
+| 13 | "Tackler stays down until the ball is recovered" vs. "not rolling away > 1.5 s" | Tackler stays grounded but may **roll away** out of the ruck channel within 1.5 s; the penalty applies only if the tackler still obstructs the scrum-half's route (TKL-10, INF-03); the user's tackler always rolls away automatically (TKL-11) |
 | 14 | Forward-pass infraction vs. "passes cannot go forward" | The infraction remains as a safeguard; **knock-ons** (forward spills) are the practical trigger for scrums |
 | 15 | Kicking "same as Retro Bowl" vs. the earlier kick spec | Kicking is defined by **Section 7.9** (oscillating meter, hold-to-charge, fixed arc height; grubber is a ground-rolling exception) |
 | 16 | "Penalty Kick / Tap / Scrum" | Four options: **Kick at goal, Kick for territory, Tap, Scrum** |
@@ -855,11 +854,11 @@ Each milestone has exit criteria; finish one (with tests) before the next. **All
 | 19 | Primary goal kicker | Designated in the lineup (default the 10); also takes kickoffs and drop-outs |
 | 20 | Short kickoff | Scrum at the center line for the receiving team |
 | 21 | Mark | On the full, inside own 22, `MARK` within 1.0 s → free kick (kick/tap/scrum) |
-| 22 | Scrum resolution | Automatic, probability by pack strength (SCM-03) |
+| 22 | Scrum resolution | Probability by pack strength; user scrums add a tap contest (SCM-02/03) |
 | 23 | Minor Knock duration | 30 s of match time (scaled from 2 in-game minutes) |
 | 24 | Fatigue model | 60% recovery per tournament round (FAT-02); simulated teams have none |
 | 25 | Ends at half-time | **Resolved:** teams always switch ends at half-time; no `alwaysAttackRight` option |
-| 26 | Drop goal control | Contextual `DROP` button within 45 m, bounce delay 0.35 s |
+| 26 | Drop goal control | Double-tap B within 45 m, bounce delay 0.35 s (SCR-03) |
 | 27 | Offside model | "Last played" reference with kick-chase and ruck offside lines (Section 7.12) |
 | 28 | Round of 16 bracket, 4+ tries bonus, tie-breakers, knockout draws (extra time then conversion shootout), pool fixture order | Carried over from the previous revision, still in force |
 

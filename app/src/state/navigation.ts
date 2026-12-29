@@ -1,5 +1,8 @@
 // A small stack navigator for the menus (no extra native modules needed).
 import type { MatchConfig } from "../types/bridge";
+import type { MatchRecord } from "./stats";
+
+export type MatchKind = "exhibition" | "worldCup";
 
 export type Route =
   | { name: "title" }
@@ -8,11 +11,28 @@ export type Route =
   | { name: "exhibition" }
   | { name: "nationSelect" }
   | { name: "worldCupHub" }
+  | { name: "pools" }
+  | { name: "bracket" }
+  | { name: "lineup"; kind: MatchKind }
+  | { name: "editPlayer"; playerId: string }
+  | { name: "preMatch"; kind: MatchKind }
+  | {
+      name: "match";
+      kind: MatchKind;
+      config: MatchConfig;
+      idMap: Record<string, string>;
+      fixtureId?: string;
+    }
+  | {
+      name: "postMatch";
+      kind: MatchKind;
+      record: MatchRecord;
+      headline?: string;
+    }
   | { name: "teams" }
   | { name: "roster"; nationCode: string }
   | { name: "stats" }
-  | { name: "settings" }
-  | { name: "match"; config: MatchConfig };
+  | { name: "settings" };
 
 export type NavAction =
   | { type: "push"; route: Route }

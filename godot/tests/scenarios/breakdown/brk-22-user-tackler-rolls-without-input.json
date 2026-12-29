@@ -1,0 +1,42 @@
+{
+  "id": "brk-22-user-tackler-rolls-without-input",
+  "requirement": "TKL-10/11, INP-02 (2026-12-15)",
+  "description": "assistedRollAway off and no input: the user's tackler still rolls away automatically and is out of the channel by 1.5 s",
+  "seed": 211,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "defense",
+  "assistedRollAway": false,
+  "tackleAtS": 0.0,
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "players": [
+    {
+      "team": "attack",
+      "positionNumber": 9,
+      "positionM": [
+        30,
+        35
+      ]
+    }
+  ],
+  "maxS": 8,
+  "expected": {
+    "outcome": "recovered",
+    "rollInChannel": false
+  }
+}

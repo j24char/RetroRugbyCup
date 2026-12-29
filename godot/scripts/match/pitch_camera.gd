@@ -4,9 +4,11 @@ extends Camera2D
 var target: Node2D
 var attack_dir: Vector2 = Vector2.RIGHT
 var kick_zoom_active: bool = false
+var handheld: bool = false
 
 func _ready() -> void:
-    zoom = Vector2.ONE * MatchConstants.CAM_BASE_ZOOM
+    handheld = PitchCameraModel.is_handheld()
+    zoom = Vector2.ONE * PitchCameraModel.base_zoom(handheld)
     global_position.y = AxisHelpers.m_to_px_y(MatchConstants.GOAL_POST_CENTER_Y_M)
     position_smoothing_enabled = false
 
@@ -21,9 +23,9 @@ func set_kick_zoom(active: bool) -> void:
 
 func _process(delta: float) -> void:
     var desired_zoom: float = (
-    	PitchCameraModel.kick_zoom_for_viewport(get_viewport_rect().size.x)
+    	PitchCameraModel.kick_zoom(handheld, get_viewport_rect().size.x)
     	if kick_zoom_active
-    	else MatchConstants.CAM_BASE_ZOOM
+    	else PitchCameraModel.base_zoom(handheld)
     )
     var zoom_alpha: float = 1.0 - exp(-MatchConstants.CAM_ZOOM_LERP * delta)
     var next_zoom: float = lerpf(zoom.x, desired_zoom, zoom_alpha)
@@ -35,4 +37,8 @@ func _process(delta: float) -> void:
     desired_x = PitchCameraModel.clamp_camera_x(desired_x, get_viewport_rect().size.x, next_zoom)
     var position_alpha: float = 1.0 - exp(-MatchConstants.CAM_LERP * delta)
     global_position.x = lerpf(global_position.x, desired_x, position_alpha)
-    global_position.y = AxisHelpers.m_to_px_y(MatchConstants.GOAL_POST_CENTER_Y_M)
+    if handheld:
+        var desired_y: float = PitchCameraModel.clamp_camera_y(target.global_position.y, get_viewport_rect().size.y, next_zoom)
+        global_position.y = lerpf(global_position.y, desired_y, position_alpha)
+    else:
+        global_position.y = AxisHelpers.m_to_px_y(MatchConstants.GOAL_POST_CENTER_Y_M)

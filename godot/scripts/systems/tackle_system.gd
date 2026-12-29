@@ -7,18 +7,17 @@ extends RefCounted
 signal tackle_started(tackler: RugbyPlayer, carrier: RugbyPlayer)
 signal tackle_made(payload: Dictionary)
 signal tackle_missed(payload: Dictionary)
-signal evade_succeeded(payload: Dictionary)
 signal collision(payload: Dictionary)
 signal fumble_check_requested(payload: Dictionary)
 
 const OUTCOME_NONE: String = ""
 const OUTCOME_MADE: String = "made"
 const OUTCOME_MISSED: String = "missed"
-const OUTCOME_EVADED: String = "evaded"
 const OUTCOME_ABORTED: String = "aborted"
 
 var attempt: Dictionary = {}
-var evade_press: Dictionary = {}
+# A DIVE with nobody to tackle (INP-02 B on defence): {player, end_tick}.
+var whiff: Dictionary = {}
 var force_success: bool = false
 # Fixtures (STA-03): the next tackle attempt misses (stats scenarios need a missed tackle).
 var force_miss: bool = false
@@ -27,11 +26,10 @@ var last_roll: float = -1.0
 var last_outcome: String = "idle"
 var last_approach: String = ""
 var last_tackler_count: int = 0
-var last_evade: Dictionary = {}
 
 func reset() -> void:
 	attempt.clear()
-	evade_press.clear()
+	whiff.clear()
 	force_success = false
 	force_miss = false
 	last_probability = 0.0
@@ -39,7 +37,6 @@ func reset() -> void:
 	last_outcome = "idle"
 	last_approach = ""
 	last_tackler_count = 0
-	last_evade.clear()
 
 func is_active() -> bool:
 	return not attempt.is_empty()
@@ -98,36 +95,32 @@ func start_attempt(tackler: RugbyPlayer, carrier: RugbyPlayer, tick: int) -> boo
 	tackle_started.emit(tackler, carrier)
 	return true
 
-# TKL-03: record an EVADE press. The kind is decided now; success is decided at contact.
-func register_evade(carrier: RugbyPlayer, flick_m: Vector2, tick: int, nearest_defender: RugbyPlayer) -> String:
-	var defender: RugbyPlayer = nearest_defender
-	if is_active() and attempt["carrier"] == carrier:
-		defender = attempt["tackler"]
-	var kind: String = "sidestep"
-	var perpendicular: bool = false
-	var fend_ok: bool = false
-	var to_defender: Vector2 = Vector2.ZERO
-	if defender != null:
-		to_defender = defender.position_m() - carrier.position_m()
-		perpendicular = TackleModel.is_perpendicular_flick(flick_m, to_defender)
-		fend_ok = TackleModel.fend_applicable(carrier_heading_m(carrier), to_defender)
-	if not perpendicular and fend_ok:
-		kind = "fend"
-	evade_press = {
-		"carrier": carrier,
-		"tick": tick,
-		"flick_m": flick_m,
-		"kind": kind,
-		"perpendicular": perpendicular,
-		"to_defender_m": to_defender
-	}
-	if kind == "sidestep" and perpendicular:
-		var impulse: Vector2 = AxisHelpers.m_to_px_dir(flick_m.normalized(), MatchConstants.SIDESTEP_IMPULSE_MPS)
-		carrier.velocity += impulse
-	carrier.play_action_animation(kind, MatchConstants.EVADE_ANIMATION_S)
-	return kind
+# INP-02 B (DIVE) away from any carrier: the player dives in the direction he was running,
+# slides along the ground for DIVE_DURATION_S and then gets up like a missed tackler.
+func dive_whiff(player: RugbyPlayer, direction_m: Vector2, tick: int) -> bool:
+	if player == null or not player.can_tackle() or not whiff.is_empty():
+		return false
+	var direction: Vector2 = direction_m if not direction_m.is_zero_approx() else Vector2(float(player.attack_dir), 0.0)
+	player.set_body_state(PlayerStates.TACKLING, SimTicks.from_seconds(MatchConstants.DIVE_DURATION_S))
+	player.velocity = AxisHelpers.m_to_px_dir(direction.normalized(), MatchConstants.TACKLE_LUNGE_SPEED_MPS)
+	player.facing = FacingModel.quantize(player.velocity, player.facing)
+	player.drain_stamina(MatchConstants.STAMINA_COST_TACKLE)
+	whiff = {"player": player, "end_tick": tick + SimTicks.from_seconds(MatchConstants.DIVE_DURATION_S)}
+	return true
+
+func _step_whiff(tick: int) -> void:
+	if whiff.is_empty():
+		return
+	var player: RugbyPlayer = whiff["player"]
+	if not is_instance_valid(player) or player.state != PlayerStates.TACKLING:
+		whiff.clear()
+		return
+	if tick >= int(whiff["end_tick"]):
+		whiff.clear()
+		_stumble(player)
 
 func step(tick: int, players: Array[RugbyPlayer], rng: MatchRng) -> Dictionary:
+	_step_whiff(tick)
 	if not is_active():
 		return {"outcome": OUTCOME_NONE}
 	_update_lunge()
@@ -152,7 +145,6 @@ func _update_lunge() -> void:
 func _resolve(tick: int, players: Array[RugbyPlayer], rng: MatchRng) -> Dictionary:
 	var tackler: RugbyPlayer = attempt["tackler"]
 	var carrier: RugbyPlayer = attempt["carrier"]
-	var contact_tick: int = int(attempt["contact_tick"])
 	var drive_m: Vector2 = attempt.get("drive_m", Vector2.ZERO)
 	attempt.clear()
 	var base_payload: Dictionary = {
@@ -170,15 +162,6 @@ func _resolve(tick: int, players: Array[RugbyPlayer], rng: MatchRng) -> Dictiona
 	var to_tackler: Vector2 = tackler.position_m() - carrier.position_m()
 	if to_tackler.length() > MatchConstants.TACKLE_CONTACT_REACH_M:
 		return _miss(tackler, base_payload, "out_of_reach")
-	var evade_result: Dictionary = _resolve_evade(carrier, tackler, contact_tick, rng)
-	if bool(evade_result.get("success", false)):
-		var evade_payload: Dictionary = base_payload.duplicate()
-		evade_payload.merge(evade_result)
-		evade_succeeded.emit(evade_payload)
-		last_outcome = OUTCOME_EVADED
-		_stumble(tackler)
-		tackle_missed.emit(evade_payload)
-		return {"outcome": OUTCOME_EVADED, "payload": evade_payload}
 	var approach: TackleModel.Approach = TackleModel.classify_approach(carrier_heading_m(carrier), to_tackler)
 	var tackler_count: int = 0
 	for player: RugbyPlayer in players:
@@ -230,38 +213,6 @@ func _resolve(tick: int, players: Array[RugbyPlayer], rng: MatchRng) -> Dictiona
 		tackle_made.emit(payload)
 		return {"outcome": OUTCOME_MADE, "payload": payload}
 	return _miss(tackler, payload, "roll")
-
-func _resolve_evade(carrier: RugbyPlayer, tackler: RugbyPlayer, contact_tick: int, rng: MatchRng) -> Dictionary:
-	if evade_press.is_empty() or evade_press["carrier"] != carrier:
-		return {}
-	var press_tick: int = int(evade_press["tick"])
-	var kind: String = str(evade_press["kind"])
-	var result: Dictionary = {"evade_kind": kind, "press_tick": press_tick, "contact_tick": contact_tick}
-	if kind == "sidestep":
-		var window: int = TackleModel.sidestep_window_ticks(
-			float(carrier.player_definition.agility), carrier.current_stamina
-		)
-		result["window_ticks"] = window
-		# Perpendicularity is judged against the defender at the moment of the flick.
-		result["perpendicular"] = bool(evade_press["perpendicular"])
-		result["success"] = bool(evade_press["perpendicular"]) and TackleModel.sidestep_succeeds(
-			press_tick, contact_tick, window,
-			evade_press["flick_m"], evade_press["to_defender_m"]
-		)
-	else:
-		var window_ticks: int = TackleModel.fend_window_ticks()
-		result["window_ticks"] = window_ticks
-		if press_tick > contact_tick or contact_tick - press_tick > window_ticks:
-			result["success"] = false
-		else:
-			var probability: float = TackleModel.fend_probability(attribute_data(carrier), attribute_data(tackler))
-			var roll: float = rng.randf()
-			result["probability"] = probability
-			result["roll"] = roll
-			result["success"] = roll <= probability
-	evade_press.clear()
-	last_evade = result
-	return result
 
 func _miss(tackler: RugbyPlayer, payload: Dictionary, reason: String) -> Dictionary:
 	last_outcome = OUTCOME_MISSED

@@ -97,7 +97,8 @@ static func apply(controller: MatchController, fixture: Dictionary) -> bool:
 		# M7: fixtures stay deterministic with the AI, injuries and subs off unless they ask.
 		"ai": bool(fixture.get("ai", false)),
 		"injuries": bool(fixture.get("injuries", false)),
-		"subs": bool(fixture.get("subs", bool(fixture.get("injuries", false))))
+		"subs": bool(fixture.get("subs", bool(fixture.get("injuries", false)))),
+		"scrumTaps": bool(fixture.get("scrumTaps", false))
 	})
 	flow.write_result_file = false
 	flow.auto_kick_user_set_pieces = bool(fixture.get("autoKickUser", user_side == "none"))
@@ -336,8 +337,8 @@ static func _run_action(controller: MatchController, action: Dictionary) -> bool
 		"mark_when_available":
 			if not flow.mark_available():
 				return false
-			controller.input_source.emit_button("context", true, controller.simulation_tick)
-			controller.input_source.emit_button("context", false, controller.simulation_tick + 1)
+			controller.input_source.emit_button("pass", true, controller.simulation_tick)
+			controller.input_source.emit_button("pass", false, controller.simulation_tick + 1)
 		"pin_tackler":
 			# INF-03 fixtures: the tackler's roll-away fails (as the difficulty roll can make it).
 			if not controller.flow.breakdown.active or controller.flow.breakdown.roll.is_empty():

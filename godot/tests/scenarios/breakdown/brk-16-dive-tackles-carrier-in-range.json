@@ -1,0 +1,34 @@
+{
+  "id": "brk-16-dive-tackles-carrier-in-range",
+  "requirement": "INP-02 B (DIVE), TKL-01",
+  "description": "Defending user presses B (DIVE) with the carrier 1 m away: the tackle is attempted and made",
+  "seed": 151,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "defense",
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      50,
+      35
+    ],
+    "run": false
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      51,
+      35
+    ]
+  },
+  "scriptedInputs": [
+    {
+      "atS": 0.1,
+      "button": "kick"
+    }
+  ],
+  "expected": {
+    "outcome": "made"
+  }
+}

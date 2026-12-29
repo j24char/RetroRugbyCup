@@ -81,6 +81,13 @@ const CAM_ZOOM_LERP: float = 5.0
 const CAM_FULL_PITCH_INSPECTION_ZOOM: float = 0.62
 const CAM_KICK_ZOOM: float = CAM_FULL_PITCH_INSPECTION_ZOOM
 const CAM_DETAIL_INSPECTION_ZOOM: float = 2.5
+# Phones and tablets (human decision 2026-12-22, PRD proposal FLD-07/CAM-02): the camera sits
+# closer and also follows the ball up and down, so the full pitch width is no longer always
+# visible. Kicks pull out only a little. Desktop keeps the full-width camera.
+const CAM_HANDHELD_ZOOM: float = 1.6
+const CAM_HANDHELD_KICK_ZOOM: float = 1.25
+# How far past each touchline the handheld camera may show (the in-touch area).
+const CAM_HANDHELD_TOUCH_MARGIN_M: float = 4.0
 const DEV_TARGET_SPEED_PX_S: float = 420.0
 const WINDOW_PRESET_HEIGHT: int = 1080
 const WINDOW_PRESET_19_5_9_WIDTH: int = 2340
@@ -202,6 +209,11 @@ const KICK_METER_SWEEP_FASTEST_S: float = 0.9
 const KICK_METER_SWEEP_SLOWEST_S: float = 1.6
 const KICK_CHARGE_FULL_S: float = 1.2
 const KICK_CHARGE_CYCLE_MULTIPLIER: float = 1.5
+# SCR-03 / INP-02 B: inside drop-goal range a short B tap (held at most KICK_TAP_MAX_HOLD_S)
+# waits KICK_DOUBLE_TAP_S for a second tap: a second tap drops for goal, otherwise the short
+# kick goes as tapped. [ASSUMPTION]
+const KICK_TAP_MAX_HOLD_S: float = 0.2
+const KICK_DOUBLE_TAP_S: float = 0.3
 const KICK_SWEET_SPOT: float = 0.85
 const KICK_GRUBBER_CHARGE_MAX: float = 0.25
 const KICK_CHIP_CHARGE_MAX: float = 0.60
@@ -241,12 +253,15 @@ const KICK_CONTEST_SPEED_WEIGHT: float = 0.3
 const KICK_CONTEST_AGILITY_WEIGHT: float = 0.3
 const KICK_CONTEST_MIN_CHANCE: float = 0.05
 const KICK_CONTEST_MAX_CHANCE: float = 0.95
-const KICK_CATCH_BASE_CHANCE: float = 0.68
+# KIK-41 playtest fix (2026-12-15): catches on the full are reliable (about 82-98%) and a dropped
+# catch spills in any direction (KICK_SPILL_ANGLE_DEG either side of the catcher's attack
+# direction), so roughly half the drops are knock-ons: about 1-9% of catches.
+const KICK_CATCH_BASE_CHANCE: float = 0.85
 const KICK_CATCH_SKILL_SCALE: float = 0.0025
 const KICK_CATCH_HEIGHT_PENALTY: float = 0.05
-const KICK_CATCH_MIN_CHANCE: float = 0.25
+const KICK_CATCH_MIN_CHANCE: float = 0.60
 const KICK_CATCH_MAX_CHANCE: float = 0.98
-const KICK_SPILL_ANGLE_DEG: float = 45.0
+const KICK_SPILL_ANGLE_DEG: float = 180.0
 const KICK_SPILL_SPEED_PX_S: float = 110.0
 const KICK_CONV_ADJUST_MPS: float = 8.0
 const KICK_GOAL_Y_EPSILON_M: float = 0.0001
@@ -360,6 +375,12 @@ const CONTROL_BOTTOM_MARGIN_PX: float = 72.0
 const GAMEPLAY_BUTTON_GAP_PX: float = 16.0
 const GAMEPLAY_BUTTON_BORDER_PX: int = 5
 const GAMEPLAY_BUTTON_FONT_SIZE: int = 16
+# Playtest 2026-12-22: A flashes while PICK UP is available, so users see the 9 can recover.
+const PICK_UP_FLASH_HZ: float = 3.0
+const PICK_UP_FLASH_COLOR: Color = Color(0.98, 0.78, 0.18, 0.55)
+const PICK_UP_FLASH_BORDER_PX: int = 8
+# INP-02: B sits this many button diameters higher than A (diagonal pair).
+const GAMEPLAY_BUTTON_B_RAISE: float = 0.6
 const CONTROLS_SCALE_MIN: float = 0.75
 const CONTROLS_SCALE_MAX: float = 1.5
 const DEV_PANEL_TITLE_FONT_SIZE: int = 24
@@ -393,6 +414,10 @@ const TACKLE_DURATION_S: float = 0.35
 const TACKLE_CONTACT_S: float = 0.15
 const TACKLE_CONTACT_REACH_M: float = 1.8
 const TACKLE_LUNGE_SPEED_MPS: float = 5.0
+# INP-02 B on defence (DIVE) with no carrier in reach: the dive lasts this long, then the player
+# gets up (TACKLER_STUMBLE_S). Below DIVE_MIN_SPEED_MPS he dives the way he is facing.
+const DIVE_DURATION_S: float = 0.4
+const DIVE_MIN_SPEED_MPS: float = 0.5
 const TACKLE_BASE_PROBABILITY: float = 0.70
 const TACKLE_SKILL_SCALE: float = 0.60
 const TACKLE_W_TACKLING: float = 0.60
@@ -596,6 +621,17 @@ const SCRUM_BASE_WIN: float = 0.80
 const SCRUM_STRENGTH_SCALE: float = 0.005
 const SCRUM_MIN_WIN: float = 0.55
 const SCRUM_MAX_WIN: float = 0.95
+# INP-04 scrum push (2026-12-15) [ASSUMPTION]: in a scrum involving the user's team, every tap
+# during the bind adds push; the CPU pack pushes at a steady rate by difficulty. The tap lead
+# (user taps - CPU taps) / SCRUM_TAP_FULL_LEAD, clamped to -1..1, moves the user's chance of
+# winning the ball by up to SCRUM_TAP_MAX_SHIFT, within SCRUM_TAP_MIN_WIN..SCRUM_TAP_MAX_WIN.
+const SCRUM_TAP_CPU_RATE_EASY: float = 3.0
+const SCRUM_TAP_CPU_RATE_NORMAL: float = 4.0
+const SCRUM_TAP_CPU_RATE_HARD: float = 5.0
+const SCRUM_TAP_FULL_LEAD: float = 8.0
+const SCRUM_TAP_MAX_SHIFT: float = 0.3
+const SCRUM_TAP_MIN_WIN: float = 0.2
+const SCRUM_TAP_MAX_WIN: float = 0.98
 const SCRUM_MIN_TOUCH_M: float = 5.0
 const SCRUM_MIN_TRY_LINE_M: float = 5.0
 const SCRUM_BACKLINE_M: float = 5.0

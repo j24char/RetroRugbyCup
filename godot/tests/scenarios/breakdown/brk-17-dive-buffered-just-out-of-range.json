@@ -1,0 +1,34 @@
+{
+  "id": "brk-17-dive-buffered-just-out-of-range",
+  "requirement": "INP-02 B (DIVE), TKL-01",
+  "description": "B (DIVE) pressed 2 m from a carrier who runs at the defender: the press is buffered and the tackle starts once he is in range",
+  "seed": 171,
+  "attackDir": 1,
+  "difficulty": "normal",
+  "userRole": "defense",
+  "forceTackleSuccess": true,
+  "carrier": {
+    "positionNumber": 12,
+    "positionM": [
+      48,
+      35
+    ],
+    "run": true
+  },
+  "tackler": {
+    "positionNumber": 7,
+    "positionM": [
+      50,
+      35
+    ]
+  },
+  "scriptedInputs": [
+    {
+      "atS": 0.05,
+      "button": "kick"
+    }
+  ],
+  "expected": {
+    "outcome": "made"
+  }
+}

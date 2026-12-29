@@ -59,7 +59,7 @@
   "scriptedInputs": [
     {
       "atS": 1.15,
-      "button": "context"
+      "button": "pass"
     }
   ],
   "expected": {
@@ -68,4 +68,4 @@
     "breakdownTicks": 90,
     "controlledTeam": "home"
   }
-}
+}

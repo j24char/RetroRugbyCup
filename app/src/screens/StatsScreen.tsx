@@ -19,6 +19,8 @@ export interface StatsScreenProps {
   history: MatchRecord[];
   /** When set, leaders cover only this tournament's matches. */
   tournamentId?: string;
+  /** Career totals by squad player (PRD 11.6). */
+  career?: Record<string, PlayerTotals>;
   onBack: () => void;
 }
 
@@ -39,11 +41,14 @@ export interface LeaderTable {
 export function statsScreenModel(
   history: MatchRecord[],
   tournamentId?: string,
+  career?: Record<string, PlayerTotals>,
 ): { matches: MatchRecord[]; tables: LeaderTable[] } {
   const matches = tournamentId
     ? history.filter((record) => record.tournamentId === tournamentId)
     : history;
-  const totals = aggregatePlayers(matches);
+  // Career leaders come from the stored running totals (PRD 11.6), which go back further than
+  // the last 20 matches kept in the history.
+  const totals = !tournamentId && career ? career : aggregatePlayers(matches);
   const tables = LEADER_TABLES.map(({ stat, title, unit }) => ({
     title,
     rows: leaders(totals, stat, LEADER_COUNT).map((entry: PlayerTotals) => ({
@@ -65,7 +70,8 @@ function MatchCard({ record }: { record: MatchRecord }) {
         {record.result.away.points} {record.awayName}
       </PixelText>
       <PixelText size="small" color={COLORS.muted}>
-        {record.playedAt.slice(0, 10)} - {record.mode}
+        {record.playedAt.slice(0, 10)} -{" "}
+        {record.mode === "world_cup" ? "WORLD CUP" : "EXHIBITION"}
       </PixelText>
       {scorers.length > 0 && (
         <PixelText size="small">
@@ -123,9 +129,10 @@ function Leaders({ tables }: { tables: LeaderTable[] }) {
 export default function StatsScreen({
   history,
   tournamentId,
+  career,
   onBack,
 }: StatsScreenProps) {
-  const { matches, tables } = statsScreenModel(history, tournamentId);
+  const { matches, tables } = statsScreenModel(history, tournamentId, career);
   return (
     <ScreenFrame title="STATS" onBack={onBack} scroll={false}>
       <FlatList

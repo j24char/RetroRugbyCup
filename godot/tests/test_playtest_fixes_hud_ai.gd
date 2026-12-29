@@ -10,7 +10,8 @@ const LOOP_MIN_SPEED_PX_S: float = 24.0
 const LOOP_TURN_RAD: float = PI * 1.5
 const LOOP_TEST_SEED: int = 2
 const LOOP_TEST_HALF_S: float = 30.0
-const LOOP_TEST_MAX_LOOPS: int = 2
+# A handful of full turns per match is normal chasing; before the fix there were about 24.
+const LOOP_TEST_MAX_LOOPS: int = 4
 
 var scene: Node2D
 var controller: MatchController

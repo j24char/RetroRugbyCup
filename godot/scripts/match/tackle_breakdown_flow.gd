@@ -4,13 +4,18 @@ extends RefCounted
 # M4 glue between MatchController and the scene-independent systems: TackleSystem,
 # BreakdownSystem/BreakdownModel, RecoverySystem, ControlSwitchModel, MatchStateMachine.
 
+# INP-02 (revised 2026-12-15): two contextual buttons.
+#   A: PASS (carrying) / SWITCH (defending) / MARK (catch inside own 22, PEN-03) / PICK UP (the 9)
+#   B: KICK (carrying; double-tap = DROP goal in range) / DIVE (defending)
+# INP-04: a tap on the screen adds a player to a ruck (and pushes in a scrum, MatchFlow).
 const ACTION_NONE: String = ""
-const ACTION_ROLL_AWAY: String = "ROLL AWAY"
-const ACTION_PICK_UP: String = "PICK UP"
-const ACTION_RUCK: String = "RUCK"
-const ACTION_TACKLE: String = "TACKLE"
-const ACTION_DROP: String = "DROP"
+const ACTION_PASS: String = "PASS"
+const ACTION_SWITCH: String = "SWITCH"
 const ACTION_MARK: String = "MARK"
+const ACTION_KICK: String = "KICK"
+const ACTION_DIVE: String = "DIVE"
+const ACTION_PICK_UP: String = "PICK UP"
+const ACTION_THROW: String = "THROW"
 
 var controller: MatchController
 var tackle_system: TackleSystem = TackleSystem.new()
@@ -40,8 +45,7 @@ var last_fumble: Dictionary = {}
 func configure(match_controller: MatchController) -> void:
 	controller = match_controller
 	tackle_system.tackle_made.connect(func(payload: Dictionary) -> void: _log("tackle_made p=%.2f roll=%.2f" % [float(payload.get("probability", 0.0)), float(payload.get("roll", -1.0))]))
-	tackle_system.tackle_missed.connect(func(payload: Dictionary) -> void: _log("tackle_missed (%s)" % str(payload.get("reason", payload.get("evade_kind", "")))))
-	tackle_system.evade_succeeded.connect(func(payload: Dictionary) -> void: _log("evade_succeeded: %s" % str(payload.get("evade_kind", ""))))
+	tackle_system.tackle_missed.connect(func(payload: Dictionary) -> void: _log("tackle_missed (%s)" % str(payload.get("reason", ""))))
 	breakdown.ruck_resolved.connect(func(team: String, retained: bool) -> void: _log("ruck_resolved %s retained=%s" % [team, str(retained)]))
 	breakdown.turnover_won.connect(func(team: String) -> void: _log("turnover_won %s" % team))
 
@@ -110,7 +114,7 @@ func step(tick: int, delta_s: float) -> void:
 				_fumble_tackle(tackle_result["payload"], fumble, tick)
 			else:
 				_begin_breakdown(tackle_result["payload"], tick)
-		TackleSystem.OUTCOME_MISSED, TackleSystem.OUTCOME_EVADED, TackleSystem.OUTCOME_ABORTED:
+		TackleSystem.OUTCOME_MISSED, TackleSystem.OUTCOME_ABORTED:
 			state_machine.transition(MatchStateMachine.OPEN_PLAY, tick, str(tackle_result["outcome"]))
 	if breakdown.active:
 		if dev_joiner != null:
@@ -233,60 +237,115 @@ func _resolve_breakdown(picker: RugbyPlayer, turnover: bool, tick: int) -> void:
 
 # ---- user input ----------------------------------------------------------------------------
 
-func context_action() -> String:
+func _input_blocked() -> bool:
+	return not enabled or controller.controlled_player == null or (
+		controller.match_flow != null and controller.match_flow.blocks_play_input()
+	)
+
+# INP-02 A: what the A button does right now.
+func a_action() -> String:
 	if not enabled or controller.controlled_player == null:
 		return ACTION_NONE
-	# PEN-03: MARK replaces the other contextual actions during its 1 s window.
+	# PEN-03: MARK replaces the other actions during its 1 s window.
 	if controller.match_flow != null and controller.match_flow.mark_available():
 		return ACTION_MARK
-	if controller.match_flow != null and controller.match_flow.blocks_play_input():
+	# TCH-04: at the user's lineout A (hold = distance) throws in.
+	if controller.match_flow != null and controller.match_flow.wants_pass_input():
+		return ACTION_THROW
+	if _input_blocked():
 		return ACTION_NONE
-	if breakdown.manual_roll_available():
-		return ACTION_ROLL_AWAY
-	if breakdown.active:
-		if breakdown.user_pickup_available():
-			return ACTION_PICK_UP
-		if breakdown.can_join(controller.controlled_player) and controller.controlled_player.team_side == user_team:
-			return ACTION_RUCK
-	var carrier: RugbyPlayer = current_carrier()
-	var controlled: RugbyPlayer = controller.controlled_player
-	if (
-		carrier != null
-		and carrier.team_side != controlled.team_side
-		and controlled.can_tackle()
-		and not tackle_system.is_active()
-		and controlled.position_m().distance_to(carrier.position_m()) <= MatchConstants.TACKLE_BUTTON_RANGE_M
-	):
-		return ACTION_TACKLE
-	if controller.is_drop_goal_available(controlled):
-		return ACTION_DROP
+	# REC-01: PICK UP is on A (human decision 2026-12-16), so a late press passes rather than kicks.
+	if breakdown.active and breakdown.user_pickup_available():
+		return ACTION_PICK_UP
+	if user_is_defending():
+		return ACTION_SWITCH
+	if current_carrier() == controller.controlled_player:
+		return ACTION_PASS
 	return ACTION_NONE
 
-func handle_context_press(tick: int, joystick: Vector2) -> String:
-	var action: String = context_action()
-	match action:
-		ACTION_ROLL_AWAY:
-			breakdown.request_roll_away(joystick.y)
+# INP-02 B: what the B button does right now.
+func b_action() -> String:
+	if not enabled or controller.controlled_player == null:
+		return ACTION_NONE
+	# Placed kicks (kickoffs, conversions, penalty goals...): B locks the meter.
+	if controller.kick_mode_a_aiming or controller.kick_mode_b_charging:
+		return ACTION_KICK
+	if _input_blocked():
+		return ACTION_NONE
+	var controlled: RugbyPlayer = controller.controlled_player
+	if user_is_defending():
+		return ACTION_DIVE if controlled.can_tackle() and not tackle_system.is_active() else ACTION_NONE
+	if current_carrier() == controlled:
+		return ACTION_KICK
+	return ACTION_NONE
+
+# A pressed: MARK, PICK UP and SWITCH are handled here; PASS goes on to the passing system.
+func handle_a_press(tick: int) -> bool:
+	match a_action():
 		ACTION_PICK_UP:
-			user_pick_up(tick)
-		ACTION_RUCK:
-			if breakdown.join(controller.controlled_player):
-				if breakdown.attacking_team() == user_team:
-					_control_after_attacking_tackle()
-				else:
-					_force_defending_switch()
-		ACTION_TACKLE:
-			var carrier: RugbyPlayer = current_carrier()
-			var controlled: RugbyPlayer = controller.controlled_player
-			# TKL-01: the lunge starts only inside TACKLE_RADIUS; a press from slightly further
-			# out is buffered for TACKLE_BUFFER_S so the user does not need frame-perfect timing.
-			if tackle_system.can_attempt(controlled, carrier):
-				start_tackle(controlled, carrier, tick)
-			else:
-				tackle_buffer_until_tick = tick + SimTicks.from_seconds(MatchConstants.TACKLE_BUFFER_S)
-		ACTION_DROP:
-			controller.start_drop_goal(controller.controlled_player)
-	return action
+			return user_pick_up(tick)
+		ACTION_MARK:
+			return controller.match_flow.press_mark()
+		ACTION_SWITCH:
+			manual_switch(tick)
+			return true
+	return false
+
+# B pressed: DIVE is handled here; KICK goes on to the kicking system.
+func handle_b_press(tick: int) -> bool:
+	match b_action():
+		ACTION_DIVE:
+			dive(tick)
+			return true
+	return false
+
+# DIVE: a carrier within TACKLE_BUTTON_RANGE_M is tackled (TKL-01; a press from slightly too far
+# is buffered for TACKLE_BUFFER_S); otherwise the player dives in the direction he is running
+# and ends up on the floor for a moment.
+func dive(tick: int) -> void:
+	var controlled: RugbyPlayer = controller.controlled_player
+	var carrier: RugbyPlayer = current_carrier()
+	if carrier != null and carrier.team_side != controlled.team_side:
+		if tackle_system.can_attempt(controlled, carrier):
+			start_tackle(controlled, carrier, tick)
+			return
+		if controlled.position_m().distance_to(carrier.position_m()) <= MatchConstants.TACKLE_BUTTON_RANGE_M:
+			tackle_buffer_until_tick = tick + SimTicks.from_seconds(MatchConstants.TACKLE_BUFFER_S)
+			return
+	var direction_m: Vector2 = Vector2(
+		controlled.velocity.x / MatchConstants.PX_PER_METER_X,
+		controlled.velocity.y / MatchConstants.PX_PER_METER_Y
+	)
+	if direction_m.length() < MatchConstants.DIVE_MIN_SPEED_MPS:
+		direction_m = FacingModel.direction_for_facing(controlled.facing)
+		direction_m = Vector2(direction_m.x / MatchConstants.PX_PER_METER_X, direction_m.y / MatchConstants.PX_PER_METER_Y)
+	tackle_system.dive_whiff(controlled, direction_m.normalized(), tick)
+
+# INP-04: each tap adds one more of the user's players to the ruck. In a match the AI runs him
+# in legally from behind the ruck line; without the AI the nearest player in the zone binds now.
+func handle_tap(_tick: int) -> bool:
+	if not enabled or not breakdown.active or (controller.match_flow != null and controller.match_flow.blocks_play_input()):
+		return false
+	if controller.match_flow != null and controller.match_flow.ai != null and controller.match_flow.ai.enabled:
+		return controller.match_flow.ai.add_ruck_joiner(user_team, breakdown) != null
+	var bp_m: Vector2 = breakdown.ball_m()
+	var best: RugbyPlayer
+	var best_distance: float = INF
+	for player: RugbyPlayer in team_players(user_team):
+		if player == breakdown.recoverer or not breakdown.can_join(player):
+			continue
+		var distance: float = player.position_m().distance_to(bp_m)
+		if distance < best_distance:
+			best_distance = distance
+			best = player
+	if best == null or not breakdown.join(best):
+		return false
+	if best == controller.controlled_player:
+		if breakdown.attacking_team() == user_team:
+			_control_after_attacking_tackle()
+		else:
+			_force_defending_switch()
+	return true
 
 # REC-01: PICK UP picks the ball up and switches user control to the recoverer.
 func user_pick_up(tick: int) -> bool:
@@ -296,29 +355,6 @@ func user_pick_up(tick: int) -> bool:
 	_resolve_breakdown(picker, false, tick)
 	_set_control(picker, "recoverer picked up (PICK UP)")
 	return true
-
-func handle_d_press(tick: int, joystick: Vector2) -> String:
-	if user_is_defending():
-		manual_switch(tick)
-		return "SWITCH"
-	var carrier: RugbyPlayer = current_carrier()
-	if carrier != null and carrier == controller.controlled_player:
-		var flick_m: Vector2 = Vector2(joystick.x, joystick.y)
-		var kind: String = tackle_system.register_evade(carrier, flick_m, tick, _nearest_opponent(carrier))
-		return "EVADE:" + kind
-	return ""
-
-func _nearest_opponent(player: RugbyPlayer) -> RugbyPlayer:
-	var best: RugbyPlayer
-	var best_distance: float = INF
-	for other: RugbyPlayer in controller.players:
-		if other.team_side == player.team_side or other.is_down_or_bound():
-			continue
-		var distance: float = other.position_m().distance_to(player.position_m())
-		if distance < best_distance:
-			best_distance = distance
-			best = other
-	return best
 
 # ---- CTL-01 defending control ------------------------------------------------------------
 
@@ -400,15 +436,6 @@ func debug_text() -> String:
 		tackle_system.last_probability, tackle_system.last_roll, tackle_system.last_outcome,
 		tackle_system.last_approach, tackle_system.last_tackler_count
 	])
-	var carrier: RugbyPlayer = current_carrier()
-	if carrier != null:
-		lines.append("Evade windows: sidestep %d ticks (agility %d), fend %d ticks" % [
-			TackleModel.sidestep_window_ticks(float(carrier.player_definition.agility), carrier.current_stamina),
-			carrier.player_definition.agility,
-			TackleModel.fend_window_ticks()
-		])
-	if not tackle_system.last_evade.is_empty():
-		lines.append("Last evade: %s" % str(tackle_system.last_evade))
 	if breakdown.active or not breakdown.last_resolution.is_empty():
 		var model: BreakdownModel = breakdown.model
 		lines.append("BP (%.1f, %.1f) m  ball (%.1f, %.1f) m  attack %s dir %d" % [

@@ -117,6 +117,12 @@ npx expo run:ios    # dev build (not Expo Go)
 npx expo run:android
 npx expo prebuild --platform android --clean   # after adding a native module or changing app.json plugins (android/ is generated)
 
+# Godot web export for the app (from repo root; needs the Godot 4.7 web export templates)
+mkdir -p app/assets/godot
+godot --headless --path godot --export-release Web
+# then, from /app: npx expo prebuild --platform android --clean && npx expo run:android
+# EAS builds (Android or iOS) bundle the same export: export first. The root .easignore uploads app/assets/godot/.
+
 # Schema / codegen (from repo root)
 npm run gen:bridge
 npm run check:bridge
@@ -158,7 +164,7 @@ godot --headless --path godot -s scripts/tools/import_player_paintable.gd   # pa
 godot --headless --path godot -s scripts/tools/run_breakdown_scenarios.gd # all breakdown fixtures, headless
 godot --headless --path godot -s addons/gut/gut_cmdln.gd -gexit           # includes the 200-sequence soak
 godot --path godot -s scripts/tools/capture_m4_screenshots.gd
-# Breakdown Test keys: WASD move, L = contextual C, Space = EVADE/SWITCH, R restart, F1 overlay.
+# Breakdown Test keys: WASD move, J = A (PASS/SWITCH/MARK), K = B (KICK/DIVE/PICK UP), click = ruck tap, R restart, F1 overlay.
 
 # M5 desktop verification (from repository root)
 godot --path godot                              # DevMain -> Play match (full match flow) or Match Flow Scenarios
@@ -191,6 +197,7 @@ node tools/gen_bridge.js [--check]                                              
 cd app && npm test && npm run typecheck && npm run lint
 # Stats panel: F3 during a match; it opens by itself at full time.
 # F1 debug text + all player names, F2 Mock App panel (hidden in Play match), F3 stats.
+# INP-02 (2026-12-15): two buttons. J = A, K = B (double-tap K inside 45 m = drop goal); click the pitch (or gamepad X) = INP-04 tap.
 
 # Godot (from /godot)
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit

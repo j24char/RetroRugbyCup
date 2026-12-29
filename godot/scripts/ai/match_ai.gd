@@ -337,7 +337,30 @@ func _cpu_drop_goal_strike() -> void:
 
 # ---- breakdown joining (AI-06, AI-10) ----------------------------------------------------------
 
-func _ruck_joiners(team: String, breakdown: BreakdownSystem, count: int, assigned: Dictionary) -> void:
+# INP-04: a tap by the user commits one more of the user's players to the ruck. He runs in from
+# behind his own ruck line (like every AI joiner) and binds when he gets there.
+func add_ruck_joiner(team: String, breakdown: BreakdownSystem) -> RugbyPlayer:
+	if not enabled or not breakdown.active:
+		return null
+	var count: int = MatchConstants.AI_ATTACK_RUCK_JOINERS if team == breakdown.attacking_team() else AIModel.ruck_commitment(difficulty)
+	_ensure_joiners(team, breakdown, count)
+	var committed: Array = ruck_joiners[team]
+	var best: RugbyPlayer
+	var best_distance: float = INF
+	for player: RugbyPlayer in _team(team):
+		if committed.has(player) or player == breakdown.recoverer or not is_ai_player(player):
+			continue
+		if not player.is_standing_unbound() or breakdown.bound_players.has(player):
+			continue
+		var distance: float = player.position_m().distance_to(breakdown.model.bp_m)
+		if distance < best_distance:
+			best_distance = distance
+			best = player
+	if best != null:
+		committed.append(best)
+	return best
+
+func _ensure_joiners(team: String, breakdown: BreakdownSystem, count: int) -> void:
 	var key: String = team
 	if not ruck_joiners.has(key):
 		# Attackers send their nearest forwards; defenders commit whoever is close enough.
@@ -350,6 +373,10 @@ func _ruck_joiners(team: String, breakdown: BreakdownSystem, count: int, assigne
 				continue
 			candidates.append(player)
 		ruck_joiners[key] = _nearest(candidates, breakdown.model.bp_m, count, [breakdown.recoverer])
+
+func _ruck_joiners(team: String, breakdown: BreakdownSystem, count: int, assigned: Dictionary) -> void:
+	var key: String = team
+	_ensure_joiners(team, breakdown, count)
 	var dir: int = dir_of(team)
 	var join_point: Vector2 = breakdown.model.bp_m - Vector2(float(dir) * MatchConstants.AI_JOIN_APPROACH_M, 0.0)
 	var line_x: float = _ruck_line(team, breakdown)

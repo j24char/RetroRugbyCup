@@ -91,7 +91,7 @@ func _ready() -> void:
 		{"label": "22 m drop-out", "context": KickContext.Value.DROP_OUT},
 		{"label": "Conversion", "context": KickContext.Value.CONVERSION},
 		{"label": "Penalty goal", "context": KickContext.Value.PENALTY_GOAL},
-		{"label": "Drop goal — use DROP in match", "context": KickContext.Value.DROP_GOAL},
+		{"label": "Drop goal — double-tap B in range", "context": KickContext.Value.DROP_GOAL},
 		{"label": "Open-play carrier", "context": KickContext.Value.OPEN_PLAY}
 	]:
 		var button: Button = Button.new()

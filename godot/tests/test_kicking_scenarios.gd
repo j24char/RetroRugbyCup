@@ -418,9 +418,9 @@ func test_kik_hud_meter_and_drop_button_follow_control_scale_and_handedness() ->
 	})
 	assert_almost_eq(ui._kick_meter.value, 0.6, 0.0001)
 	assert_eq(ui._kick_type_label.text, "Touch-finder")
-	ui.set_drop_available(true)
-	assert_false((ui._buttons["context"] as Button).disabled)
-	assert_eq((ui._buttons["context"] as Button).text, "DROP")
+	ui.set_button_actions(TackleBreakdownFlow.ACTION_PASS, TackleBreakdownFlow.ACTION_KICK, true)
+	assert_eq(ui.button_caption("kick"), "B\nKICK\n2x DROP", "INP-02: B reminds that a double-tap drops for goal")
+	assert_false(ui._buttons.has("context"), "only two buttons")
 	scene.queue_free()
 	await get_tree().process_frame
 

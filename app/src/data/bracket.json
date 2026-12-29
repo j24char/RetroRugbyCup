@@ -1,0 +1,181 @@
+{
+  "_source": "Men's Rugby World Cup 2027 knockout schedule and third-place permutations (World Rugby, Dec 2025; Wikipedia '2027 Rugby World Cup', retrieved 2026-12-16). Slots: A1 = winner of Pool A, B2 = runner-up of Pool B, 3RD:A1 = the third-placed team that plays the winner of Pool A (from thirdPlace).",
+  "roundOf16": [
+    {
+      "id": "R16-1",
+      "home": "C2",
+      "away": "F2"
+    },
+    {
+      "id": "R16-2",
+      "home": "A1",
+      "away": "3RD:A1"
+    },
+    {
+      "id": "R16-3",
+      "home": "E1",
+      "away": "D2"
+    },
+    {
+      "id": "R16-4",
+      "home": "B1",
+      "away": "3RD:B1"
+    },
+    {
+      "id": "R16-5",
+      "home": "C1",
+      "away": "3RD:C1"
+    },
+    {
+      "id": "R16-6",
+      "home": "D1",
+      "away": "3RD:D1"
+    },
+    {
+      "id": "R16-7",
+      "home": "A2",
+      "away": "E2"
+    },
+    {
+      "id": "R16-8",
+      "home": "F1",
+      "away": "B2"
+    }
+  ],
+  "quarterFinals": [
+    {
+      "id": "QF-1",
+      "home": "W:R16-2",
+      "away": "W:R16-4"
+    },
+    {
+      "id": "QF-2",
+      "home": "W:R16-1",
+      "away": "W:R16-3"
+    },
+    {
+      "id": "QF-3",
+      "home": "W:R16-5",
+      "away": "W:R16-6"
+    },
+    {
+      "id": "QF-4",
+      "home": "W:R16-7",
+      "away": "W:R16-8"
+    }
+  ],
+  "semiFinals": [
+    {
+      "id": "SF-1",
+      "home": "W:QF-1",
+      "away": "W:QF-2"
+    },
+    {
+      "id": "SF-2",
+      "home": "W:QF-3",
+      "away": "W:QF-4"
+    }
+  ],
+  "bronzeFinal": {
+    "id": "BRONZE",
+    "home": "L:SF-1",
+    "away": "L:SF-2"
+  },
+  "final": {
+    "id": "FINAL",
+    "home": "W:SF-1",
+    "away": "W:SF-2"
+  },
+  "thirdPlace": {
+    "ABCD": {
+      "A1": "C3",
+      "B1": "D3",
+      "C1": "A3",
+      "D1": "B3"
+    },
+    "ABCE": {
+      "A1": "C3",
+      "B1": "E3",
+      "C1": "A3",
+      "D1": "B3"
+    },
+    "ABCF": {
+      "A1": "C3",
+      "B1": "F3",
+      "C1": "A3",
+      "D1": "B3"
+    },
+    "ABDE": {
+      "A1": "E3",
+      "B1": "D3",
+      "C1": "A3",
+      "D1": "B3"
+    },
+    "ABDF": {
+      "A1": "F3",
+      "B1": "D3",
+      "C1": "A3",
+      "D1": "B3"
+    },
+    "ABEF": {
+      "A1": "E3",
+      "B1": "F3",
+      "C1": "A3",
+      "D1": "B3"
+    },
+    "ACDE": {
+      "A1": "C3",
+      "B1": "D3",
+      "C1": "A3",
+      "D1": "E3"
+    },
+    "ACDF": {
+      "A1": "C3",
+      "B1": "D3",
+      "C1": "A3",
+      "D1": "F3"
+    },
+    "ACEF": {
+      "A1": "C3",
+      "B1": "E3",
+      "C1": "A3",
+      "D1": "F3"
+    },
+    "ADEF": {
+      "A1": "E3",
+      "B1": "D3",
+      "C1": "A3",
+      "D1": "F3"
+    },
+    "BCDE": {
+      "A1": "C3",
+      "B1": "D3",
+      "C1": "E3",
+      "D1": "B3"
+    },
+    "BCDF": {
+      "A1": "C3",
+      "B1": "D3",
+      "C1": "F3",
+      "D1": "B3"
+    },
+    "BCEF": {
+      "A1": "C3",
+      "B1": "E3",
+      "C1": "F3",
+      "D1": "B3"
+    },
+    "BDEF": {
+      "A1": "E3",
+      "B1": "D3",
+      "C1": "F3",
+      "D1": "B3"
+    },
+    "CDEF": {
+      "A1": "C3",
+      "B1": "D3",
+      "C1": "E3",
+      "D1": "F3"
+    }
+  }
+}

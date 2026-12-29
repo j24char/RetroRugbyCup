@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Godot web export (build output: godot --headless --path godot --export-release Web)
+/assets/godot/

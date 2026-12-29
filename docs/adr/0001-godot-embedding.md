@@ -46,3 +46,20 @@ Godot HTML5 export must be placed in a WebView-accessible bundle before replacin
 ## Switch trigger
 
 Switch back to native embedding when an iOS native proof passes on a macOS build environment, Android passes the same bridge round trip, and the native package is permissively licensed or replaced by an in-repo native integration. A native switch may be rejected if latency or bridge overhead breaks NFR-01.
+
+## Update 2026-12-16 (M9): real Godot web export embedded
+
+- The Godot project now exports to HTML5/WASM with the `Web` preset in `godot/export_presets.cfg` (no threads, so no cross-origin isolation is needed). Output goes to `app/assets/godot/` and is not committed.
+- `app/plugins/withGodotWebAssets.js` copies that folder into `android/app/src/main/assets/godot` during `npx expo prebuild`. Android's WebView loads `file:///android_asset/godot/index.html` with file access allowed.
+- The export's `head_include` adds a `fetch()` replacement for `file://` URLs (the WebView cannot `fetch` local files) and queues bridge commands until the engine is ready.
+- Godot's `WebTransport.gd` talks to the page through `JavaScriptBridge`: `window.receiveCommand(json)` in, `window.ReactNativeWebView.postMessage(json)` out. The JSON envelopes are unchanged.
+- **Content updates:** after changing Godot code or assets, re-export, then run `npx expo prebuild --platform android --clean` (or copy the folder into `android/app/src/main/assets/godot` by hand) and rebuild with `npx expo run:android`. Metro reload alone does not pick up a new export.
+- iOS and web still use the stand-in. Bundling the export for iOS is a later step.
+
+## Update 2026-12-22: iOS bundles the export too; EAS uploads it
+
+- `withGodotWebAssets.js` now also copies the export into `ios/<App>/godot` and adds it to the Xcode project as a folder reference in Copy Bundle Resources, so the app bundle holds `<App>.app/godot/index.html`.
+- On iOS the match screen opens that file from `Paths.bundle` (`expo-file-system`) with `allowingReadAccessToURL` set to the whole `godot/` folder, so WKWebView can read the .js, .wasm and .pck next to it. The same `fetch()` polyfill loads them over `file://`.
+- EAS only uploads what `.gitignore` allows, and the export is git-ignored. The repository-root `.easignore` replaces every `.gitignore` for EAS uploads: it mirrors them but keeps `app/assets/godot/`, and leaves out `godot/` and `art/`, which the app build does not need. Export before every EAS build.
+- Not yet verified on an iPhone: WebGL2 and WASM in WKWebView, audio, touch and frame rate.
+

@@ -80,6 +80,13 @@ var kick_active_in_flight: bool = false
 var kick_catch_resolved: bool = false
 var kick_camera_active: bool = false
 var kick_drop_pending: bool = false
+# INP-02: a press that A/B used for SWITCH, MARK, DIVE or PICK UP also swallows its release.
+var _a_press_consumed: bool = false
+var _b_press_consumed: bool = false
+# SCR-03 double-tap: a short B tap in drop-goal range waits for a possible second tap.
+var drop_tap_pending: bool = false
+var drop_tap_release_tick: int = -1
+var drop_tap_hold_ticks: int = 0
 var kick_drop_bounced: bool = false
 var kick_drop_wait_ticks: int = 0
 var kick_drop_kicker: RugbyPlayer
@@ -276,19 +283,31 @@ func _physics_process(delta: float) -> void:
 	_last_joystick = Vector2(float(move["x"]), float(move["y"]))
 	for event: Dictionary in command["buttons"]:
 		input_event_received.emit(event)
+		var pressed: bool = bool(event["pressed"])
+		var event_tick: int = int(event["tick"])
+		# INP-02 (two contextual buttons): A = PASS / SWITCH / MARK / PICK UP, B = KICK / DIVE.
 		if event["button"] == "pass":
-			_handle_pass_button(bool(event["pressed"]), int(event["tick"]))
+			if pressed:
+				_a_press_consumed = flow.handle_a_press(event_tick)
+				if not _a_press_consumed:
+					_handle_pass_button(true, event_tick)
+			elif _a_press_consumed:
+				_a_press_consumed = false
+			else:
+				_handle_pass_button(false, event_tick)
 		elif event["button"] == "kick":
-			_handle_kick_button(bool(event["pressed"]), int(event["tick"]))
-		elif event["button"] == "context" and bool(event["pressed"]):
-			# INP-02 slot C is contextual: MARK / ROLL AWAY / PICK UP / RUCK / TACKLE / DROP.
-			if match_flow != null and match_flow.press_mark():
-				pass
-			elif match_flow == null or not match_flow.blocks_play_input():
-				flow.handle_context_press(int(event["tick"]), _last_joystick)
-		if event["button"] == "d" and event["pressed"]:
-			# INP-02 slot D: EVADE when attacking, SWITCH when defending.
-			flow.handle_d_press(int(event["tick"]), _last_joystick)
+			if pressed:
+				_b_press_consumed = flow.handle_b_press(event_tick)
+				if not _b_press_consumed:
+					_handle_kick_button(true, event_tick)
+			elif _b_press_consumed:
+				_b_press_consumed = false
+			else:
+				_handle_kick_button(false, event_tick)
+		elif event["button"] == "tap" and pressed:
+			# INP-04: a screen tap pushes in a scrum or adds a player to a ruck.
+			if match_flow == null or not match_flow.register_scrum_tap():
+				flow.handle_tap(event_tick)
 	var magnitude: float = float(move["magnitude"])
 	if stress_mode:
 		for player: RugbyPlayer in players:
@@ -306,6 +325,7 @@ func _physics_process(delta: float) -> void:
 	if pass_held:
 		pass_hold_ticks = maxi(simulation_tick - pass_started_tick, 0)
 		_refresh_pass_preview(float(pass_hold_ticks) / MatchConstants.PLAYER_SIMULATION_HZ)
+	_step_drop_tap()
 	if kick_mode_a_aiming:
 		_update_kick_aim()
 	elif kick_mode_b_charging:
@@ -545,6 +565,15 @@ func request_pass(
 
 func _handle_kick_button(pressed: bool, event_tick: int) -> void:
 	if pressed:
+		if drop_tap_pending:
+			# SCR-03: the second tap of a double-tap inside range drops for goal.
+			drop_tap_pending = false
+			if (
+				event_tick - drop_tap_release_tick <= SimTicks.from_seconds(MatchConstants.KICK_DOUBLE_TAP_S)
+				and is_drop_goal_available(controlled_player)
+			):
+				start_drop_goal(controlled_player)
+				return
 		if match_flow != null and match_flow.blocks_new_kick() and not kick_mode_a_aiming:
 			return
 		if pass_held or ball.carrier != controlled_player:
@@ -563,7 +592,31 @@ func _handle_kick_button(pressed: bool, event_tick: int) -> void:
 	if kick_mode_a_aiming:
 		_lock_meter_power(event_tick)
 	elif kick_mode_b_charging:
+		var hold_ticks: int = maxi(event_tick - kick_started_tick, 0)
+		if (
+			hold_ticks <= SimTicks.from_seconds(MatchConstants.KICK_TAP_MAX_HOLD_S)
+			and is_drop_goal_available(ball.carrier)
+		):
+			# SCR-03: wait KICK_DOUBLE_TAP_S for a second tap before kicking this short one.
+			kick_mode_b_charging = false
+			drop_tap_pending = true
+			drop_tap_release_tick = event_tick
+			drop_tap_hold_ticks = hold_ticks
+			return
 		_release_charge_kick(event_tick)
+
+# SCR-03: no second tap came: the short tap kicks as it would have (same charge).
+func _step_drop_tap() -> void:
+	if not drop_tap_pending:
+		return
+	if simulation_tick - drop_tap_release_tick <= SimTicks.from_seconds(MatchConstants.KICK_DOUBLE_TAP_S):
+		return
+	drop_tap_pending = false
+	if _start_mode_b_charge(controlled_player):
+		kick_started_tick = simulation_tick - drop_tap_hold_ticks
+		_release_charge_kick(simulation_tick)
+	else:
+		interrupt_kick()
 
 func _start_mode_a_aiming(
 	kicker: RugbyPlayer,
@@ -1416,13 +1469,29 @@ func _try_catch_kick() -> void:
 				if kick_last_contest_roll < kick_last_contest_probability
 				else defender_candidate
 			)
+	# KIK-41 playtest fix (2026-12-15): only a catch of the ball in the air can be dropped (and
+	# so knocked on). Once the kick has landed, the player who reaches the bouncing or rolling
+	# ball gathers it cleanly: picking the ball up is never a knock-on.
+	kick_catch_resolved = true
+	if not in_flight:
+		kick_last_catch_probability = 1.0
+		kick_last_catch_roll = -1.0
+		_assign_ball_carrier(receiving_player)
+		kick_last_outcome = "gathered"
+		kick_active_in_flight = false
+		_finish_active_kick()
+		_emit_kick_status({
+			"state": "caught",
+			"type_label": KickType.display_name(kick_type),
+			"message": "Kick gathered by %s" % receiving_player.player_definition.player_name
+		})
+		return
 	var catch_attributes: Dictionary = receiving_player.player_definition.attributes()
 	kick_last_catch_probability = KickModel.catch_probability(
 		catch_attributes,
 		ball.height_m
 	)
 	kick_last_catch_roll = match_rng.randf()
-	kick_catch_resolved = true
 	if kick_last_catch_roll <= kick_last_catch_probability:
 		var caught_on_full_value: bool = (
 			ball.flight.stage == BallFlight.Stage.FLIGHT
@@ -1444,9 +1513,9 @@ func _try_catch_kick() -> void:
 			"message": "Kick caught by %s" % receiving_player.player_definition.player_name
 		})
 		return
-	var spill_direction_vector: Vector2 = (
-		kick_last_result.landing_point_m - kick_last_result.origin_m
-	)
+	# A dropped catch spills off the hands in any direction: it is a knock-on only when it goes
+	# forward for the catcher's team (INF-04), so only part of the (rare) drops are knock-ons.
+	var spill_direction_vector: Vector2 = Vector2(float(receiving_player.attack_dir), 0.0)
 	var spread_deg: float = match_rng.randf_range(
 		-MatchConstants.KICK_SPILL_ANGLE_DEG,
 		MatchConstants.KICK_SPILL_ANGLE_DEG
@@ -1613,6 +1682,7 @@ func _reset_pass_state() -> void:
 		_hide_pass_preview()
 
 func _reset_kick_state() -> void:
+	drop_tap_pending = false
 	kick_context = KickContext.Value.OPEN_PLAY
 	kick_type = KickType.Value.GRUBBER
 	kick_mode_a_aiming = false

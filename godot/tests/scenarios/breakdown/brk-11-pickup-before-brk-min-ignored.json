@@ -44,11 +44,11 @@
   "scriptedInputs": [
     {
       "atS": 0.5,
-      "button": "context"
+      "button": "pass"
     },
     {
       "atS": 0.75,
-      "button": "context"
+      "button": "pass"
     }
   ],
   "expected": {
@@ -56,4 +56,4 @@
     "pickerPosition": 9,
     "breakdownTicks": 36
   }
-}
+}

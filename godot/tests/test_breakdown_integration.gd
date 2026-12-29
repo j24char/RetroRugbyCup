@@ -99,19 +99,46 @@ func test_rec_01_pick_up_flow_inactive_before_brk_min_and_out_of_range() -> void
 	var nine: RugbyPlayer = _player("home", 9)
 	assert_ne(controller.controlled_player, nine, "control is not given to the recoverer")
 	assert_false(breakdown.user_pickup_available(), "before BRK_MIN_S")
-	assert_ne(controller.flow.context_action(), TackleBreakdownFlow.ACTION_PICK_UP)
+	assert_ne(controller.flow.a_action(), TackleBreakdownFlow.ACTION_PICK_UP)
 	_step(BreakdownModel.min_ticks())
 	assert_true(breakdown.recoverer_in_pickup_range())
 	assert_true(breakdown.user_pickup_available())
-	assert_eq(controller.flow.context_action(), TackleBreakdownFlow.ACTION_PICK_UP)
+	assert_eq(controller.flow.a_action(), TackleBreakdownFlow.ACTION_PICK_UP)
 	nine.global_position += Vector2(MatchConstants.PX_PER_METER_X * 5.0, 0.0)
 	assert_false(breakdown.user_pickup_available(), "out of range")
 	nine.global_position -= Vector2(MatchConstants.PX_PER_METER_X * 5.0, 0.0)
-	controller.input_source.emit_button("context", true, controller.simulation_tick)
+	controller.input_source.emit_button("pass", true, controller.simulation_tick)
 	_step(1)
 	assert_false(breakdown.active)
 	assert_eq(controller.ball.carrier, nine)
 	assert_eq(controller.controlled_player, nine, "PICK UP switches control to the recoverer")
+
+# Playtest 2026-12-16: PICK UP is on A, not B. B at the ruck does nothing, and a late A press
+# after the 9 already has the ball passes instead of kicking it away.
+func test_rec_01_pick_up_is_on_a_and_b_never_kicks_from_the_ruck() -> void:
+	var fixture: Dictionary = _fixture("brk-right-05-user-pickup")
+	fixture["scriptedInputs"] = []
+	assert_true(BreakdownScenarioRunner.apply(controller, fixture))
+	_step(10 + BreakdownModel.min_ticks())
+	var breakdown: BreakdownSystem = controller.flow.breakdown
+	var nine: RugbyPlayer = _player("home", 9)
+	assert_true(breakdown.user_pickup_available())
+	assert_ne(controller.flow.b_action(), TackleBreakdownFlow.ACTION_PICK_UP, "B is not PICK UP")
+	assert_ne(controller.flow.b_action(), TackleBreakdownFlow.ACTION_KICK, "B cannot kick at the ruck")
+	controller.input_source.emit_button("kick", true, controller.simulation_tick)
+	_step(1)
+	controller.input_source.emit_button("kick", false, controller.simulation_tick)
+	_step(1)
+	assert_true(breakdown.active, "B does not pick up")
+	assert_eq(controller.ball.carrier, null, "B does not move the ball")
+	controller.input_source.emit_button("pass", true, controller.simulation_tick)
+	_step(1)
+	controller.input_source.emit_button("pass", false, controller.simulation_tick)
+	_step(1)
+	assert_false(breakdown.active)
+	assert_eq(controller.ball.carrier, nine, "A picks up; its release does not pass")
+	assert_eq(controller.flow.a_action(), TackleBreakdownFlow.ACTION_PASS, "the next A press passes")
+	assert_eq(controller.flow.b_action(), TackleBreakdownFlow.ACTION_KICK)
 
 func test_rec_01_cpu_pickup_delay_is_within_range_after_arrival() -> void:
 	for fixture_id: String in ["brk-right-01-nine-recovers-cpu", "brk-left-01-nine-recovers-cpu", "brk-08-equal-numbers-no-turnover"]:
@@ -140,17 +167,37 @@ func test_rec_02_recoverer_unavailable_midrun_is_repicked_both_directions() -> v
 		assert_string_contains(controller.flow.breakdown.recoverer_reason, "re-picked")
 
 func test_tkl_03_failed_tackler_stumbles_and_cannot_tackle() -> void:
-	_apply("brk-16-sidestep-in-window")
+	_apply("brk-15-tackle-roll-weak-rear-tackler")
 	var tackler: RugbyPlayer = _player("away", 7)
 	var carrier: RugbyPlayer = _player("home", 12)
 	_step(10)
-	assert_eq(controller.flow.last_tackle_event["outcome"], TackleSystem.OUTCOME_EVADED)
+	assert_eq(controller.flow.last_tackle_event["outcome"], TackleSystem.OUTCOME_MISSED)
 	assert_eq(tackler.state, PlayerStates.STUMBLING)
 	assert_false(controller.flow.tackle_system.can_attempt(tackler, carrier, 100.0))
 	_step(SimTicks.from_seconds(MatchConstants.TACKLER_STUMBLE_S) - 2)
 	assert_eq(tackler.state, PlayerStates.STUMBLING)
 	_step(2)
 	assert_eq(tackler.state, PlayerStates.IDLE)
+
+# INP-02 B on defence with nobody in reach: the player dives the way he runs, then gets up.
+func test_inp_02_dive_without_a_carrier_in_reach_whiffs() -> void:
+	_apply("brk-16-dive-tackles-carrier-in-range")
+	controller.scripted_tackle.clear()
+	var defender: RugbyPlayer = controller.controlled_player
+	var carrier: RugbyPlayer = _player("home", 12)
+	defender.global_position = carrier.global_position + Vector2(MatchConstants.PX_PER_METER_X * 8.0, 0.0)
+	defender.velocity = Vector2(-MatchConstants.PX_PER_METER_X * 3.0, 0.0)
+	var start_x: float = defender.global_position.x
+	assert_eq(controller.flow.b_action(), TackleBreakdownFlow.ACTION_DIVE)
+	controller.input_source.emit_button("kick", true, controller.simulation_tick)
+	_step(1)
+	assert_eq(defender.state, PlayerStates.TACKLING, "dives")
+	assert_false(controller.flow.tackle_system.is_active(), "no tackle attempt out of reach")
+	_step(SimTicks.from_seconds(MatchConstants.DIVE_DURATION_S) + 1)
+	assert_eq(defender.state, PlayerStates.STUMBLING, "then gets up")
+	assert_lt(defender.global_position.x, start_x, "dived in the direction he was running")
+	_step(SimTicks.from_seconds(MatchConstants.TACKLER_STUMBLE_S) + 1)
+	assert_eq(defender.state, PlayerStates.IDLE)
 
 func test_brk_02_join_rules_and_bound_players_cannot_act() -> void:
 	_apply("brk-right-01-nine-recovers-cpu")
@@ -216,7 +263,7 @@ func test_ctl_01_switch_button_cycles_defenders() -> void:
 	controller.scripted_tackle.clear()
 	var seen: Array[RugbyPlayer] = []
 	for press: int in range(3):
-		controller.input_source.emit_button("d", true, controller.simulation_tick)
+		controller.input_source.emit_button("pass", true, controller.simulation_tick)
 		_step(1)
 		seen.append(controller.controlled_player)
 	assert_eq(seen[0], _player("away", 2), "first press: nearest defender to the carrier other than the current")
@@ -230,7 +277,6 @@ func test_tkl_06_and_stat_signals_have_payloads() -> void:
 	tackle.fumble_check_requested.connect(func(payload: Dictionary) -> void: received["fumble"] = payload)
 	tackle.tackle_made.connect(func(payload: Dictionary) -> void: received["made"] = payload)
 	tackle.tackle_missed.connect(func(payload: Dictionary) -> void: received["missed"] = payload)
-	tackle.evade_succeeded.connect(func(payload: Dictionary) -> void: received["evade"] = payload)
 	_apply("brk-14-tackle-roll-strong-tackler")
 	_step(10)
 	assert_true(received.has("made"))
@@ -242,26 +288,20 @@ func test_tkl_06_and_stat_signals_have_payloads() -> void:
 	_apply("brk-15-tackle-roll-weak-rear-tackler")
 	_step(10)
 	assert_true(received.has("missed"))
-	_apply("brk-16-sidestep-in-window")
-	_step(10)
-	assert_eq(received["evade"]["evade_kind"], "sidestep")
 
-func test_tkl_10_11_roll_away_manual_assisted_and_m6_data() -> void:
+func test_tkl_10_11_user_tackler_always_rolls_away_and_m6_data() -> void:
 	var records: Array[Dictionary] = []
 	controller.flow.breakdown.roll_away_recorded.connect(func(record: Dictionary) -> void: records.append(record))
-	for fixture_id: String in ["brk-20-assisted-roll-away", "brk-21-manual-roll-away", "brk-22-no-roll-away-recorded"]:
+	for fixture_id: String in ["brk-20-assisted-roll-away", "brk-21-user-tackler-rolls-automatically", "brk-22-user-tackler-rolls-without-input"]:
 		_apply(fixture_id)
 		var tackler: RugbyPlayer = _player("away", 7)
 		_step(10)
 		assert_true(controller.flow.breakdown.is_in_ruck_channel(tackler), fixture_id + ": lands in the channel")
-		if fixture_id == "brk-21-manual-roll-away":
-			assert_true(controller.flow.breakdown.manual_roll_available())
 		_step(SimTicks.from_seconds(MatchConstants.ROLL_AWAY_S))
 		assert_true(tackler.is_grounded, "stays grounded while rolling")
 	assert_eq(records.size(), 3)
-	assert_false(bool(records[0]["in_channel"]))
-	assert_false(bool(records[1]["in_channel"]))
-	assert_true(bool(records[2]["in_channel"]))
+	for record: Dictionary in records:
+		assert_false(bool(record["in_channel"]), "INP-02 (2026-12-15): the user's tackler always rolls away")
 
 func test_tkl_01_user_auto_tackle_at_very_short_range() -> void:
 	_apply("brk-20-assisted-roll-away")
@@ -274,7 +314,7 @@ func test_tkl_01_user_auto_tackle_at_very_short_range() -> void:
 	assert_eq(controller.flow.state_machine.state, MatchStateMachine.TACKLE_RESOLUTION)
 
 func test_determinism_same_seed_and_inputs_reproduce_identical_results() -> void:
-	for fixture_id: String in ["brk-26-run-joiners-ai-tackler-hard", "brk-27-dev-defender-chases-and-tackles", "brk-18-fend-strong-carrier"]:
+	for fixture_id: String in ["brk-26-run-joiners-ai-tackler-hard", "brk-27-dev-defender-chases-and-tackles", "brk-17-dive-buffered-just-out-of-range"]:
 		var runs: Array = []
 		for _run: int in range(2):
 			var snapshot: Dictionary = BreakdownScenarioRunner.run_headless(controller, _fixture(fixture_id))
@@ -310,10 +350,10 @@ func test_soak_200_seeded_sequences_never_stall_more_than_15_seconds() -> void:
 		var pickup_wait: int = source.randi_range(0, 90)
 		for _tick: int in range(SimTicks.from_seconds(25.0)):
 			# Simulated user: presses PICK UP some time after it becomes available.
-			if controller.flow.context_action() == TackleBreakdownFlow.ACTION_PICK_UP:
+			if controller.flow.a_action() == TackleBreakdownFlow.ACTION_PICK_UP:
 				pickup_wait -= 1
 				if pickup_wait < 0:
-					controller.input_source.emit_button("context", true, controller.simulation_tick)
+					controller.input_source.emit_button("pass", true, controller.simulation_tick)
 			_step(1)
 			if machine.ticks_in_state(controller.simulation_tick) > max_state_ticks:
 				break

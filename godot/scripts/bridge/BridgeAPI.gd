@@ -14,6 +14,12 @@ func use_local_transport() -> void:
 func use_native_transport() -> void:
     transport = preload("res://scripts/bridge/NativeTransport.gd").new()
 
+# Inside the app (Godot web export in the WebView): commands come from and events go to JS.
+func use_web_transport() -> void:
+    var web: WebTransport = WebTransport.new()
+    web.attach(self)
+    transport = web
+
 func send(command: Dictionary) -> void:
     if transport != null:
         transport.send(command)
@@ -33,6 +39,8 @@ func receive_command(envelope: Dictionary) -> void:
     envelope_received.emit(envelope)
     match envelope["type"]:
         "match.start":
+            if transport is WebTransport:
+                return
             var payload: Dictionary = envelope["payload"]
             var home: Dictionary = payload["home"]
             var away: Dictionary = payload["away"]
@@ -50,3 +58,5 @@ func receive_command(envelope: Dictionary) -> void:
 func emit_event(type_name: String, payload: Dictionary) -> void:
     var envelope: Dictionary = {"type": type_name, "payload": payload}
     envelope_received.emit(envelope)
+    if transport != null and transport.has_method("forward_event"):
+        transport.forward_event(envelope)

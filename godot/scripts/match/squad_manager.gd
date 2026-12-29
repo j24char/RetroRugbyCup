@@ -45,7 +45,8 @@ func start(world_cup_mode: bool) -> void:
 		var definition: TeamDefinition = team_definition(team)
 		if definition == null:
 			continue
-		bench[team] = definition.bench.duplicate()
+		# SQD-02: a reserve still injured from an earlier World Cup match cannot come on.
+		bench[team] = definition.bench.filter(func(reserve: PlayerDefinition) -> bool: return reserve.injured_matches_remaining <= 0)
 		for player: RugbyPlayer in team_players(team):
 			var number: int = slot_of(player)
 			var starter: PlayerDefinition = definition.starters[number - 1]

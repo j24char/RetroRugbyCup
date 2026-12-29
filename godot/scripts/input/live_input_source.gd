@@ -7,8 +7,8 @@ func command_for_tick(tick: int) -> Dictionary:
 	if not Input.get_connected_joypads().is_empty():
 		_poll_gamepad_button("pass", JOY_BUTTON_A, tick)
 		_poll_gamepad_button("kick", JOY_BUTTON_B, tick)
-		_poll_gamepad_button("context", JOY_BUTTON_X, tick)
-		_poll_gamepad_button("d", JOY_BUTTON_Y, tick)
+		# INP-04 on a gamepad: X stands in for a screen tap (ruck / scrum push).
+		_poll_gamepad_button("tap", JOY_BUTTON_X, tick)
 	return super.command_for_tick(tick)
 
 func movement_for_tick() -> Dictionary:

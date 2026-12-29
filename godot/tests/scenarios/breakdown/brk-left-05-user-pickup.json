@@ -44,7 +44,7 @@
   "scriptedInputs": [
     {
       "atS": 1.5,
-      "button": "context"
+      "button": "pass"
     }
   ],
   "expected": {
@@ -53,4 +53,4 @@
     "controlled": 9,
     "resolvedTick": 90
   }
-}
+}

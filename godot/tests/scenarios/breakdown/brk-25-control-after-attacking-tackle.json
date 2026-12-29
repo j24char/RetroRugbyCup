@@ -44,7 +44,7 @@
   "scriptedInputs": [
     {
       "atS": 2.0,
-      "button": "context"
+      "button": "pass"
     }
   ],
   "expected": {
@@ -52,4 +52,4 @@
     "pickerPosition": 9,
     "controlled": 9
   }
-}
+}

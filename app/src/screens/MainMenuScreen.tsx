@@ -14,7 +14,7 @@ export function savedGameLabel(game: SavedGame | null): string {
     return "NO SAVED GAME";
   }
   if (game.mode === "world_cup" && game.worldCup) {
-    return `WORLD CUP: ${nationByCode(game.worldCup.nationCode).name.toUpperCase()}`;
+    return `WORLD CUP: ${nationByCode(game.worldCup.userNation).name.toUpperCase()}`;
   }
   if (game.exhibition) {
     const { homeCode, awayCode } = game.exhibition;

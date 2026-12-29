@@ -219,7 +219,6 @@ static func result_snapshot(controller: MatchController) -> Dictionary:
 		"recovererPosition": flow.breakdown.recoverer.player_definition.position_number if flow.breakdown.recoverer != null else 0,
 		"rollRecord": flow.breakdown.roll_away_record.duplicate(),
 		"tackleReason": str((flow.last_tackle_event.get("payload", {}) as Dictionary).get("reason", "")),
-		"evade": flow.tackle_system.last_evade.duplicate(),
 		"tackleProbability": snappedf(flow.tackle_system.last_probability, 0.0001),
 		"tackleRoll": snappedf(flow.tackle_system.last_roll, 0.0001)
 	}
@@ -227,10 +226,6 @@ static func result_snapshot(controller: MatchController) -> Dictionary:
 	var record: Dictionary = result["rollRecord"]
 	if record.has("tick"):
 		record["tick"] = int(record["tick"]) - controller.scenario_start_tick
-	var evade: Dictionary = result["evade"]
-	for key: String in ["contact_tick", "press_tick"]:
-		if evade.has(key):
-			evade[key] = int(evade[key]) - controller.scenario_start_tick
 	if not resolution.is_empty():
 		result["outcome"] = "turnover" if bool(resolution["turnover"]) else "recovered"
 		result["pickerTeam"] = str(resolution["picker_team"])
@@ -245,7 +240,7 @@ static func is_finished(controller: MatchController, fixture: Dictionary) -> boo
 	var flow: TackleBreakdownFlow = controller.flow
 	var expected: Dictionary = fixture.get("expected", {})
 	var expected_outcome: String = str(expected.get("outcome", "recovered"))
-	if expected_outcome in ["made", "missed", "evaded"]:
+	if expected_outcome in ["made", "missed"]:
 		return not flow.last_tackle_event.is_empty()
 	return not flow.breakdown.last_resolution.is_empty()
 
@@ -284,7 +279,7 @@ static func compare(expected: Dictionary, snapshot: Dictionary) -> Array[String]
 			if record.is_empty() or bool(record["in_channel"]) != bool(expected[key]):
 				problems.append("rollInChannel expected %s got %s" % [str(expected[key]), str(record)])
 			continue
-		if key == "outcome" and str(expected[key]) in ["made", "missed", "evaded"]:
+		if key == "outcome" and str(expected[key]) in ["made", "missed"]:
 			if str(snapshot["tackleOutcome"]) != str(expected[key]):
 				problems.append("tackle outcome expected %s got %s" % [str(expected[key]), str(snapshot["tackleOutcome"])])
 			continue

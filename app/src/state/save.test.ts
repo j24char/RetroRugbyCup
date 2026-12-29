@@ -28,11 +28,11 @@ test("a World Cup game saves and restores", () => {
   saveGame(store, newWorldCupGame("JPN", 77, NOW), NOW);
   const game = loadGame(store);
   expect(game?.mode).toBe("world_cup");
-  expect(game?.worldCup).toEqual({
-    nationCode: "JPN",
-    seed: 77,
-    startedAt: NOW.toISOString(),
-  });
+  // M9: the World Cup save holds the whole tournament.
+  expect(game?.worldCup?.userNation).toBe("JPN");
+  expect(game?.worldCup?.seed).toBe(77);
+  expect(game?.worldCup?.startedAt).toBe(NOW.toISOString());
+  expect(game?.worldCup?.fixtures).toHaveLength(36);
   expect(game?.updatedAt).toBe(NOW.toISOString());
 });
 
@@ -99,5 +99,10 @@ test("navigation: title is the floor, back pops, music stops for a match", () =>
   expect(navReducer(fromTitle, { type: "back" })).toBe(fromTitle);
   expect(musicWanted({ name: "menu" }, true)).toBe(true);
   expect(musicWanted({ name: "menu" }, false)).toBe(false);
-  expect(musicWanted({ name: "match", config: {} as never }, true)).toBe(false);
+  expect(
+    musicWanted(
+      { name: "match", kind: "exhibition", config: {} as never, idMap: {} },
+      true,
+    ),
+  ).toBe(false);
 });

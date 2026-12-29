@@ -62,6 +62,11 @@ var territory_kick: Dictionary = {}
 var set_piece_stats: Dictionary = {}
 # Fixtures may force the next scrum's result (1 = feed wins, 0 = feed loses, -1 = roll).
 var force_scrum_result: int = -1
+# INP-04 scrum push: taps by the user during the bind (Play match; fixtures opt in).
+var scrum_taps_enabled: bool = false
+var scrum_difficulty: String = "normal"
+var scrum_user_taps: int = 0
+var scrum_tap_lead: float = 0.0
 # Dev/fixture introspection: the last penalty/free-kick options offered and the choice made.
 var last_options: Array = []
 var last_choice: String = ""
@@ -147,6 +152,8 @@ func start_match(payload: Dictionary) -> void:
 	# them on explicitly. FAT-03: exhibition matches start at full stamina.
 	var world_cup: bool = str(payload.get("mode", "exhibition")) == "world_cup"
 	subs_enabled = bool(payload.get("subs", true))
+	scrum_taps_enabled = bool(payload.get("scrumTaps", true))
+	scrum_difficulty = difficulty
 	sub_menu_open = false
 	sub_menu_required = false
 	squad.start(world_cup)
@@ -883,7 +890,12 @@ func _bind_scrum() -> void:
 	controller.dev_give_ball_to(nine)
 	controller.team_in_possession = team
 	timer_ticks = SimTicks.from_seconds(MatchConstants.SCRUM_ANIMATION_S)
+	scrum_user_taps = 0
+	scrum_tap_lead = 0.0
 	_transition(SM.SCRUM_RESOLUTION, "bound")
+	if scrum_push_active():
+		banner_requested.emit("TAP TO PUSH!")
+		status_changed.emit(scrum_push_text())
 
 static func pack_strength_of(players_1_to_8: Array[RugbyPlayer]) -> float:
 	var strengths: Array[float] = []
@@ -910,6 +922,11 @@ func _step_scrum_resolution(_tick: int) -> void:
 	var team: String = str(pending["scrum_team"])
 	var mark: Vector2 = pending["mark"]
 	var probability: float = RefereeModel.scrum_win_probability(pack_strength_of(_pack(team)), pack_strength_of(_pack(other(team))))
+	if scrum_push_active():
+		scrum_tap_lead = scrum_lead(scrum_user_taps, scrum_cpu_taps(scrum_difficulty))
+		probability = scrum_probability_with_push(probability, team == user_team(), scrum_tap_lead)
+		pending["scrum_user_taps"] = scrum_user_taps
+		status_changed.emit("")
 	var roll: float = referee.rng.randf()
 	var feed_wins: bool = roll <= probability
 	if force_scrum_result >= 0:
@@ -936,6 +953,47 @@ func _step_scrum_resolution(_tick: int) -> void:
 	banner_requested.emit("SCRUM WON" if feed_wins else "AGAINST THE HEAD")
 	pending.clear()
 	_transition(SM.OPEN_PLAY, "scrum_won" if feed_wins else "scrum_lost")
+
+# ---- INP-04 scrum push --------------------------------------------------------------------
+
+func scrum_push_active() -> bool:
+	if not scrum_taps_enabled or not controller.flow.user_control_enabled or sm().state != SM.SCRUM_RESOLUTION:
+		return false
+	var team: String = str(pending.get("scrum_team", ""))
+	return team == user_team() or other(team) == user_team()
+
+# A tap during the bind adds push for the user's pack. Returns false when no scrum is on.
+func register_scrum_tap() -> bool:
+	if not scrum_push_active():
+		return false
+	scrum_user_taps += 1
+	status_changed.emit(scrum_push_text())
+	return true
+
+func scrum_push_text() -> String:
+	return "PUSH! %d" % scrum_user_taps
+
+static func scrum_cpu_taps(difficulty_value: String) -> float:
+	var rate: float = MatchConstants.SCRUM_TAP_CPU_RATE_NORMAL
+	match difficulty_value:
+		"easy":
+			rate = MatchConstants.SCRUM_TAP_CPU_RATE_EASY
+		"hard":
+			rate = MatchConstants.SCRUM_TAP_CPU_RATE_HARD
+	return rate * MatchConstants.SCRUM_ANIMATION_S
+
+static func scrum_lead(user_taps: int, cpu_taps: float) -> float:
+	return clampf((float(user_taps) - cpu_taps) / MatchConstants.SCRUM_TAP_FULL_LEAD, -1.0, 1.0)
+
+# SCM-03 with INP-04: the user's chance of winning the ball moves with the tap lead.
+static func scrum_probability_with_push(feed_probability: float, user_feeds: bool, lead: float) -> float:
+	var user_win: float = feed_probability if user_feeds else 1.0 - feed_probability
+	user_win = clampf(
+		user_win + lead * MatchConstants.SCRUM_TAP_MAX_SHIFT,
+		MatchConstants.SCRUM_TAP_MIN_WIN,
+		MatchConstants.SCRUM_TAP_MAX_WIN
+	)
+	return user_win if user_feeds else 1.0 - user_win
 
 func _count_set_piece(team: String, key: String) -> void:
 	if not set_piece_stats.has(team):

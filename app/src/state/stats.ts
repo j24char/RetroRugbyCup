@@ -12,6 +12,8 @@ import type {
 export const MATCH_HISTORY_LIMIT = 20;
 
 export interface PlayerInfo {
+  /** The squad player behind this match id (e.g. "home-10" -> "NZL-10"), for career totals. */
+  squadId?: string;
   name: string;
   team: TeamSide;
   teamName: string;
@@ -65,13 +67,20 @@ const STAT_KEYS: StatKey[] = [
 export function buildMatchRecord(
   config: MatchConfig,
   result: MatchResult,
-  meta: { id: string; playedAt: string; tournamentId?: string },
+  meta: {
+    id: string;
+    playedAt: string;
+    tournamentId?: string;
+    /** Match id -> squad id (from buildMatchConfig); players without one keep the match id. */
+    idMap?: Record<string, string>;
+  },
 ): MatchRecord {
   const players: Record<string, PlayerInfo> = {};
   for (const side of ["home", "away"] as const) {
     const team = config[side];
     for (const player of [...team.starters, ...team.bench]) {
       players[player.id] = {
+        squadId: meta.idMap?.[player.id],
         name: player.name,
         team: side,
         teamName: team.name,
@@ -111,37 +120,51 @@ function played(stats: PlayerMatchStats): boolean {
 }
 
 /**
- * Cumulative player stats across records (all of them, or one tournament's). Totals are
- * per player id, as the app keeps a nation's player ids across its matches.
+ * Cumulative player stats across records (all of them, or one tournament's). Totals are per
+ * squad player (match ids like "home-10" change from match to match; squad ids do not).
  */
 export function aggregatePlayers(
   records: MatchRecord[],
   tournamentId?: string,
 ): Record<string, PlayerTotals> {
-  const totals: Record<string, PlayerTotals> = {};
+  let totals: Record<string, PlayerTotals> = {};
   for (const record of records) {
     if (tournamentId !== undefined && record.tournamentId !== tournamentId) {
       continue;
     }
-    for (const [id, stats] of Object.entries(record.result.playerStats)) {
-      if (!played(stats)) {
-        continue;
-      }
-      const info = record.players[id];
-      const entry =
-        totals[id] ??
-        (totals[id] = {
-          id,
-          name: info?.name ?? id,
-          teamName: info?.teamName ?? "",
-          nationCode: info?.nationCode ?? "",
-          matches: 0,
-          ...emptyStats(),
-        });
-      entry.matches += 1;
-      for (const key of STAT_KEYS) {
-        entry[key] = round1(entry[key] + stats[key]);
-      }
+    totals = addToTotals(totals, record);
+  }
+  return totals;
+}
+
+/** PRD 11.6 career stats: adds one match to running totals (returns a new object). */
+export function addToTotals(
+  current: Record<string, PlayerTotals>,
+  record: MatchRecord,
+): Record<string, PlayerTotals> {
+  const totals: Record<string, PlayerTotals> = {};
+  for (const [key, value] of Object.entries(current)) {
+    totals[key] = { ...value };
+  }
+  for (const [matchId, stats] of Object.entries(record.result.playerStats)) {
+    if (!played(stats)) {
+      continue;
+    }
+    const info = record.players[matchId];
+    const id = info?.squadId ?? matchId;
+    const entry =
+      totals[id] ??
+      (totals[id] = {
+        id,
+        name: info?.name ?? id,
+        teamName: info?.teamName ?? "",
+        nationCode: info?.nationCode ?? "",
+        matches: 0,
+        ...emptyStats(),
+      });
+    entry.matches += 1;
+    for (const key of STAT_KEYS) {
+      entry[key] = round1(entry[key] + stats[key]);
     }
   }
   return totals;

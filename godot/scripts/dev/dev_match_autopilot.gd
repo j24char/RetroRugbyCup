@@ -42,10 +42,10 @@ func _choose_event() -> String:
 func update(controller: MatchController) -> void:
 	var machine: MatchStateMachine = controller.flow.state_machine
 	if machine.state == MatchStateMachine.BREAKDOWN:
-		if controller.flow.context_action() == TackleBreakdownFlow.ACTION_PICK_UP:
+		if controller.flow.a_action() == TackleBreakdownFlow.ACTION_PICK_UP:
 			pickup_wait -= 1
 			if pickup_wait <= 0:
-				controller.input_source.emit_button("context", true, controller.simulation_tick)
+				controller.input_source.emit_button("pass", true, controller.simulation_tick)
 		else:
 			pickup_wait = rng.randi_range(0, SimTicks.from_seconds(1.5))
 		return

@@ -23,7 +23,7 @@ func test_ply_05_ctl_01_local_match_start_spawns_30_and_one_controlled_player() 
 	var switch_target: RugbyPlayer = controller.home_team.players[2]
 	switch_target.global_position = controller.ball_position
 	controller.set_defending(true)
-	controller.input_source.emit_button("d", true, controller.simulation_tick)
+	controller.input_source.emit_button("pass", true, controller.simulation_tick)
 	controller._physics_process(1.0 / float(MatchConstants.PLAYER_SIMULATION_HZ))
 	assert_eq(controller.controlled_player, switch_target)
 	controlled_count = 0

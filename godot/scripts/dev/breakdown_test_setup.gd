@@ -39,7 +39,7 @@ func _ready() -> void:
 	_check(contents, "block_flag", "BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED", MatchConstants.BRK_BLOCK_RECOVERY_WHEN_OUTNUMBERED)
 	_check(contents, "assisted_roll_away", "assistedRollAway (user tackler)", MatchConstants.ASSISTED_ROLL_AWAY_DEFAULT)
 	var help: Label = Label.new()
-	help.text = "In match: WASD move, L = contextual C (TACKLE/RUCK/PICK UP/ROLL AWAY),\nSpace = EVADE (flick + Space = sidestep) / SWITCH, R restart, F1 overlay, Esc back."
+	help.text = "In match: WASD move, J = A (PASS / SWITCH / MARK / PICK UP), K = B (KICK / DIVE),\nclick the pitch = add a player to the ruck, R restart, F1 overlay, Esc back."
 	contents.add_child(help)
 	var start: Button = Button.new()
 	start.text = "Start Breakdown Test"

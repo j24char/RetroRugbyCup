@@ -2,12 +2,16 @@
   "expo": {
     "name": "Retro Rugby Cup",
     "slug": "app",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.j24char.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +21,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.j24char.app"
+      "package": "com.j24char.app",
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -32,7 +39,13 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-sqlite"
-    ]
+      "expo-sqlite",
+      "./plugins/withGodotWebAssets"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "70966fa5-5ecc-4cb0-be64-a22275593106"
+      }
+    }
   }
 }
