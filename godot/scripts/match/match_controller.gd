@@ -116,6 +116,8 @@ var flow: TackleBreakdownFlow
 var team_in_possession: String = ""
 var attack_dir_by_team: Dictionary = {"home": 1, "away": -1}
 var user_team: String = "home"
+# CTL-01 guard: attempts to give the user an opponent (should stay 0; checked by tests).
+var rejected_control_switches: int = 0
 var dev_carrier_autorun: bool = false
 var scenario_start_tick: int = 0
 var scripted_joystick: Array[Dictionary] = []
@@ -224,9 +226,9 @@ func load_match(payload: Dictionary, use_dev_ratings: bool = false) -> bool:
 	var initial_position: int = 10
 	if match_definition.user_side == "away":
 		initial_position += 15
+	user_team = match_definition.user_side
 	set_controlled_player(players[initial_position])
 	is_defending = false
-	user_team = match_definition.user_side
 	attack_dir_by_team = {"home": 1, "away": -1}
 	team_in_possession = controlled_player.team_side
 	dev_carrier_autorun = false
@@ -516,7 +518,10 @@ func _launch_pass(passer: RugbyPlayer, selection: Dictionary) -> bool:
 	pass_launched.emit(passer, origin_px, accurate_target_px)
 	pass_receiver = receiver
 	pass_team_side = passer.team_side
-	set_controlled_player(receiver)
+	# CTL-01: only the user's own passes hand control to the receiver (a CPU pass used to give
+	# the user the CPU receiver; playtest 2026-12-29).
+	if controls_side(receiver.team_side):
+		set_controlled_player(receiver)
 	pass_defender_attempts.clear()
 	pass_last_interception_probability = 0.0
 	pass_last_catch_probability = 0.0
@@ -2103,9 +2108,17 @@ func _process(_delta: float) -> void:
 			)
 			_stress_frame_count = 0
 
+# CTL-01: the user only ever controls players of the selected team. When fixtures or dev
+# scenes set user_team to "none", any player may be controlled.
+func controls_side(side: String) -> bool:
+	return user_team not in ["home", "away"] or side == user_team
+
 func set_controlled_player(player: RugbyPlayer) -> void:
 	if player == null or not players.has(player):
 		push_error("CTL-01: Controlled player must belong to the active match")
+		return
+	if not controls_side(player.team_side):
+		rejected_control_switches += 1
 		return
 	if controlled_player != null:
 		controlled_player.controlled = false

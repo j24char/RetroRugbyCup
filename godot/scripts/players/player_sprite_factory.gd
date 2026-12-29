@@ -154,10 +154,13 @@ static func build_frames(texture: Texture2D) -> SpriteFrames:
 			)
 	return frames
 
+# ART-02 kit: shirt = primary, shorts = secondary (playtest 2026-12-29), socks = secondary.
+# shorts_override lets the referee keep dark shorts.
 static func create_material(
 	player: PlayerDefinition,
 	primary: Color,
-	secondary: Color
+	secondary: Color,
+	shorts_override: Variant = null
 ) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = PLAYER_SHADER
@@ -168,7 +171,7 @@ static func create_material(
 	_set_ramp(material, "facial_hair", HAIR_COLORS[hair_index])
 	_set_ramp(material, "shirt_primary", primary)
 	_set_ramp(material, "shirt_secondary", secondary)
-	_set_ramp(material, "shorts", primary.darkened(0.38))
+	_set_ramp(material, "shorts", shorts_override as Color if shorts_override is Color else secondary)
 	var socks: Array[Color] = color_ramp(secondary)
 	material.set_shader_parameter("socks_shadow", socks[0])
 	material.set_shader_parameter("socks_base", socks[1])

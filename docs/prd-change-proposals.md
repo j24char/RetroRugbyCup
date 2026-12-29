@@ -75,3 +75,12 @@ On a phone the full-width camera made players tiny, and kicks zoomed out to the 
 
 Proposed addition: while `PICK UP` is available, the A button flashes (`PICK_UP_FLASH_HZ = 3`) until the ball is picked up.
 
+## ART-02 / FRM-03 — Shorts colour and the lineout lines (implemented 2026-12-29, human request after playtest)
+
+- **ART-02** Proposed addition: the shirt is the national primary colour and the **shorts are the secondary colour** (socks also secondary). When the away kit is swapped for contrast, the colours swap too.
+- **FRM-03** Proposed wording for the lines: each team's line is 1 / 4 / 3 / 5 / 7 / 6, one player every 2 m from 5 m to 15 m from touch, facing the other line. Each line stands 1 m back from the mark, so the lines are **2 m apart** (was "~1 m"; at 1 m the two teams' sprites overlapped). Jumpers 4 / 5 / 6 stand at 7 / 11 / 15 m (TCH-04 front / middle / back). Players on the line are not pushed off their marks by teammates.
+
+## Stadium crowd (implemented 2026-12-29, human request after playtest)
+
+Proposed new requirement (art / field section): the stands around the pitch hold a pixel crowd that bobs (3 frames cycled at 5 fps). Fans wear the two teams' colours (mostly the shirt colour, a quarter the second colour) plus about 12% neutral fans. The rest of the seats are split home : away as `1.6 × homeStrength²` : `awayStrength²`, with the away share kept between 12% and 45%. So the home side always dominates, more so when it is good, and a good away team still has a visible following. Strength is the mean of the starters' attributes. The advertising boards sit 2.5 m beyond each touchline and the crowd starts 3.5 m beyond, so on phones (CAM-02 proposal above) the handheld camera's touch margin is now 7 m and shows the front rows.
+

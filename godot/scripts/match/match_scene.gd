@@ -251,6 +251,7 @@ func _on_bridge_envelope(envelope: Dictionary) -> void:
 		ui.set_event_status("LocalTransport: match.start received; both sample teams loaded")
 
 func _on_teams_spawned() -> void:
+	_configure_crowd()
 	ui.set_input_source(controller.input_source)
 	ui.apply_settings(controller.left_handed, controller.controls_scale)
 	ui.set_camera_follow_ball(true)
@@ -470,3 +471,13 @@ func _cheat_move_carrier(axis: Vector2) -> void:
 
 func _key_button_event(button: String, pressed: bool) -> void:
 	controller.input_source.emit_button(button, pressed, controller.simulation_tick)
+
+# The crowd wears the two teams' own colours (not a clash kit), shared by team strength.
+func _configure_crowd() -> void:
+	var crowd: CrowdStands = get_node_or_null("PitchLayer/Crowd") as CrowdStands
+	var definition: MatchDefinition = controller.match_definition
+	if crowd == null or definition == null:
+		return
+	var home_kit: Array[Color] = [definition.home.primary_color, definition.home.secondary_color]
+	var away_kit: Array[Color] = [definition.away.primary_color, definition.away.secondary_color]
+	crowd.configure(definition.home, definition.away, home_kit, away_kit, definition.seed)

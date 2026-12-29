@@ -12,6 +12,8 @@ var shirt_secondary: Color = Color.BLACK
 var animation_frames: SpriteFrames
 var current_stamina: float = 100.0
 var facing: int = FacingModel.EAST
+# Set by MatchFlow while the player stands on his set-piece mark (FRM-03/07).
+var holding_mark: bool = false
 var state: String = STATE_IDLE
 var controlled: bool = false
 # Playtest fix (2026-12-14): a point (metres) to face while standing still, set each tick by
@@ -230,7 +232,9 @@ func _physics_process(delta: float) -> void:
 		_tick_action_animation()
 		last_update_usec = Time.get_ticks_usec() - update_start_usec
 		return
-	var separation_direction: Vector2 = _separation_direction()
+	# FRM-03 (playtest 2026-12-29): a player standing on his set-piece mark is not pushed off it
+	# by teammates, so lineout lines stay straight.
+	var separation_direction: Vector2 = Vector2.ZERO if holding_mark else _separation_direction()
 	# TKL-03: a stumbling tackler ignores input until TACKLER_STUMBLE_S expires.
 	var input_scale: float = 0.0 if state == PlayerStates.STUMBLING else 1.0
 	var steering: Vector2 = _input_direction * _input_magnitude * input_scale + separation_direction * MatchConstants.PLAYER_SEPARATION_STEER

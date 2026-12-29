@@ -300,6 +300,8 @@ func _transition(state: String, sub_state: String = "") -> bool:
 	if not ok:
 		push_error("PRD-7.3: rejected transition %s -> %s" % [sm().state, state])
 		return ok
+	if not SETUP_STATES.has(state):
+		release_marks()
 	# Any dead ball ends the current phase for the referee (advantage, chase, mark window).
 	if not (sm().is_live_play() or state == SM.KICKOFF_IN_FLIGHT):
 		if referee.has_advantage():
@@ -439,16 +441,25 @@ func _step_setup_jog() -> bool:
 				player.global_position = target
 			player.velocity = Vector2.ZERO
 			player.set_move_command(Vector2.ZERO, 0.0)
+			player.holding_mark = sm().state == SM.LINEOUT_SETUP
 			continue
 		all_arrived = false
 		player.set_move_command((target - player.global_position).normalized(), MatchConstants.SETUP_JOG_MAGNITUDE)
 	return all_arrived or snap
+
+const SETUP_STATES: Array[String] = [SM.PRE_KICKOFF_SETUP, SM.DROP_OUT_SETUP, SM.LINEOUT_SETUP, SM.SCRUM_SETUP]
+
+# Players leave their set-piece marks once the set piece is under way.
+func release_marks() -> void:
+	for player: RugbyPlayer in controller.players:
+		player.holding_mark = false
 
 func snap_setup() -> void:
 	for player: RugbyPlayer in setup_targets:
 		player.global_position = setup_targets[player]
 		player.velocity = Vector2.ZERO
 		player.set_move_command(Vector2.ZERO, 0.0)
+		player.holding_mark = sm().state == SM.LINEOUT_SETUP
 	setup_ticks = SimTicks.from_seconds(MatchConstants.SETUP_MAX_S)
 
 # ---- kickoffs and drop-outs (KO-01..06, FRM-01/02) ----------------------------------------

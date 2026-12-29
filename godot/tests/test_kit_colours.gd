@@ -32,3 +32,16 @@ func test_shirt_base_slots_take_the_team_colours() -> void:
 	var secondary_ramp: Array[Color] = PlayerSpriteFactory.color_ramp(white)
 	assert_eq(material.get_shader_parameter("shirt_primary_base"), primary_ramp[1])
 	assert_eq(material.get_shader_parameter("shirt_secondary_base"), secondary_ramp[1])
+
+# Playtest 2026-12-29: shorts are the secondary colour (they were a darker primary).
+func test_shorts_take_the_secondary_colour() -> void:
+	var red: Color = Color("#D52B1E")
+	var white: Color = Color("#FFFFFF")
+	var material: ShaderMaterial = PlayerSpriteFactory.create_material(_player(), red, white)
+	var secondary_ramp: Array[Color] = PlayerSpriteFactory.color_ramp(white)
+	assert_eq(material.get_shader_parameter("shorts_base"), secondary_ramp[1])
+	assert_eq(material.get_shader_parameter("shorts_shadow"), secondary_ramp[0])
+	var referee: ShaderMaterial = PlayerSpriteFactory.create_material(
+		_player(), MatchConstants.REFEREE_KIT_PRIMARY, MatchConstants.REFEREE_KIT_SECONDARY, MatchConstants.REFEREE_KIT_PRIMARY
+	)
+	assert_eq(referee.get_shader_parameter("shorts_base"), PlayerSpriteFactory.color_ramp(MatchConstants.REFEREE_KIT_PRIMARY)[1], "the referee keeps dark shorts")

@@ -26,7 +26,8 @@ func setup(match_controller: MatchController) -> void:
 	definition.hair_style = 1
 	definition.facial_hair = 0
 	_sprite.material = PlayerSpriteFactory.create_material(
-		definition, MatchConstants.REFEREE_KIT_PRIMARY, MatchConstants.REFEREE_KIT_SECONDARY
+		definition, MatchConstants.REFEREE_KIT_PRIMARY, MatchConstants.REFEREE_KIT_SECONDARY,
+		MatchConstants.REFEREE_KIT_PRIMARY
 	)
 	add_child(_sprite)
 	var flow: MatchFlow = controller.match_flow

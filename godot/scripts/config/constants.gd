@@ -68,6 +68,35 @@ const PITCH_GRASS_DETAIL_WIDTH_ART_PX: int = 2
 const PITCH_GRASS_DETAIL_HEIGHT_ART_PX: int = 1
 const PITCH_GRASS_DETAIL_PATTERN_MODULUS: int = 11
 const BACKDROP_MARGIN_M: float = 20.0
+# Crowd in the stands (playtest 2026-12-29; CrowdModel / CrowdStands).
+const CROWD_FRAME_COUNT: int = 3
+const CROWD_FPS: float = 5.0
+const CROWD_TILE_COLUMNS: int = 48
+const CROWD_TILE_ROWS: int = 8
+const CROWD_CELL_W_ART_PX: int = 5
+const CROWD_CELL_H_ART_PX: int = 6
+const CROWD_SECTION_COLUMNS: int = 12
+const CROWD_SECTION_SPREAD: float = 0.6
+# Seat shares: home vs away split by CROWD_HOME_WEIGHT x strength^2 vs strength^2.
+const CROWD_HOME_WEIGHT: float = 1.6
+const CROWD_AWAY_MIN_SHARE: float = 0.12
+const CROWD_AWAY_MAX_SHARE: float = 0.45
+const CROWD_NEUTRAL_SHARE: float = 0.12
+const CROWD_DEFAULT_STRENGTH: float = 70.0
+const CROWD_SECONDARY_SHIRT_CHANCE: float = 0.25
+const CROWD_HAIR_CHANCE: float = 0.6
+const CROWD_CHEER_CHANCE: float = 0.35
+const CROWD_EMPTY_SEAT_CHANCE: float = 0.04
+# Stands start this far beyond the touchlines / dead-ball lines (boards sit in the gap).
+const CROWD_PITCH_GAP_M: float = 3.5
+# Advertising boards between the touchlines and the crowd.
+const AD_BOARD_DISTANCE_M: float = 2.5
+const CROWD_END_GAP_M: float = 3.0
+const CROWD_STAND_COLOR: Color = Color("#26394A")
+const CROWD_STEP_COLOR: Color = Color("#182735")
+const CROWD_HAIR_COLOR: Color = Color("#2A1E18")
+const CROWD_SKIN_COLORS: Array[Color] = [Color("#F1C7A5"), Color("#D9A07A"), Color("#B97B52"), Color("#8A5636"), Color("#5E3A24")]
+const CROWD_NEUTRAL_COLORS: Array[Color] = [Color("#7D8A96"), Color("#A7A29A"), Color("#5B6670"), Color("#C9C2B4"), Color("#4C5A4F")]
 const MARKING_THICKNESS_ART_PX: float = 2.0
 const GOAL_POST_THICKNESS_ART_PX: float = 1.6
 const METER_GRID_THICKNESS_ART_PX: float = 0.35
@@ -86,8 +115,9 @@ const CAM_DETAIL_INSPECTION_ZOOM: float = 2.5
 # visible. Kicks pull out only a little. Desktop keeps the full-width camera.
 const CAM_HANDHELD_ZOOM: float = 1.6
 const CAM_HANDHELD_KICK_ZOOM: float = 1.25
-# How far past each touchline the handheld camera may show (the in-touch area).
-const CAM_HANDHELD_TOUCH_MARGIN_M: float = 4.0
+# How far past each touchline the handheld camera may show: the boards and the front rows of
+# the crowd (CROWD_PITCH_GAP_M).
+const CAM_HANDHELD_TOUCH_MARGIN_M: float = 7.0
 const DEV_TARGET_SPEED_PX_S: float = 420.0
 const WINDOW_PRESET_HEIGHT: int = 1080
 const WINDOW_PRESET_19_5_9_WIDTH: int = 2340
@@ -544,7 +574,8 @@ const CPU_DROPOUT_MAX_DEPTH_M: float = 40.0
 const LINEOUT_MIN_X_M: float = 5.0
 const LINEOUT_MAX_X_M: float = 95.0
 const LINEOUT_JUMPER_POSITIONS: Array[int] = [4, 5, 6]
-const LINEOUT_JUMPER_DISTANCES_M: Array[float] = [6.0, 9.0, 12.0]
+# FRM-03 (playtest 2026-12-29): the line runs 1 / 4 / 3 / 5 / 7 / 6 every 2 m from 5 m to 15 m.
+const LINEOUT_JUMPER_DISTANCES_M: Array[float] = [7.0, 11.0, 15.0]
 const LINEOUT_WIN_CHANCES: Array[float] = [0.90, 0.80, 0.70]
 const LINEOUT_STRENGTH_SCALE: float = 0.004
 const LINEOUT_MIN_WIN_CHANCE: float = 0.4
@@ -552,7 +583,8 @@ const LINEOUT_MAX_WIN_CHANCE: float = 0.97
 const LINEOUT_CPU_WEIGHTS: Array[float] = [0.5, 0.3, 0.2]
 const LINEOUT_THROW_APEX_M: float = 3.2
 const LINEOUT_THROW_FLIGHT_S: float = 0.55
-const LINEOUT_TEAM_GAP_M: float = 1.0
+# Each line stands 1 m back from the mark (was 0.5 m), so the two lines read clearly.
+const LINEOUT_TEAM_GAP_M: float = 2.0
 const SHOOTOUT_KICKS_EACH: int = 3
 # SCR-02 CPU goal-kick probability: base + kicking - distance - angle, shifted by difficulty.
 const CPU_GOAL_BASE: float = 0.55

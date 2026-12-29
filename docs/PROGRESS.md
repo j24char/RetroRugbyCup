@@ -1,5 +1,19 @@
 # Milestone Progress
 
+## Stadium crowd (2026-12-29, human request after playtest)
+
+- The navy backdrop now holds a crowd in all four stands (`CrowdModel` / `CrowdStands`, node `PitchLayer/Crowd`). Three frames of a pixel crowd cycle at 5 fps, and in each frame a different third of the fans stand up a pixel, some with arms raised, so the crowd bobs.
+- **Colours:** fans wear the teams' own colours (never the clash kit), sitting together in sections, plus a few neutral fans. Seats split home : away by `1.6 × strength²` : `strength²`, with the away share held between 12% and 45%. Strength is the mean of the starters' attributes. The crowd has its own seeded RNG, so match results do not change.
+- **Layout:** the advertising boards moved to 2.5 m beyond each touchline, and the crowd starts at 3.5 m. On phones the camera may show 7 m past touch (was 4 m), so the front rows are visible near the touchline. The old stand blocks are gone.
+- **Verification:** new `test_crowd.gd` (5 tests: shares, colours, bobbing frames, layout, scene wiring). GUT 254 tests, 251 pass; the same 3 sprite-art tests still fail. Checked in desktop and phone captures.
+
+## Playtest fixes: shorts colour, user control stays on the user's team, lineout lines (2026-12-29)
+
+- **Shorts:** shorts now take the team's secondary colour (they were a darker primary). The referee keeps dark shorts. New check in `test_kit_colours.gd`.
+- **Control switched to the other team:** a CPU pass called `set_controlled_player(receiver)`, so the user was handed the CPU receiver, and later switches kept to that team. Now only passes by the user's team move control to the receiver. `set_controlled_player` also refuses any player outside `user_team` (counted in `rejected_control_switches`). New `test_user_control_team.gd`: a CPU pass keeps the user's player, an opponent is refused, and full CPU-driven matches with the user home and away never switch teams, and nothing even tries to.
+- **Lineouts (FRM-03):** forwards were packed 1 m apart, so teammates' separation pushed them into a blob. Each line is now 1 / 4 / 3 / 5 / 7 / 6 every 2 m from 5 m to 15 m, 1 m back from the mark (lines 2 m apart), facing each other, and line players hold their marks until the throw. Jumpers moved to 7 / 11 / 15 m (`LINEOUT_JUMPER_DISTANCES_M`); `LINEOUT_TEAM_GAP_M` is 2 m. PRD wording proposed.
+- **Verification:** GUT 249 tests, 246 pass; the same 3 sprite-art tests still fail. A lineout capture shows two straight lines facing each other, with white home shorts.
+
 ## Playtest fixes: team kit colours, closer phone camera, flashing PICK UP (2026-12-22, iPhone playtest)
 
 - **Kit colours:** shirts kept the template navy and off-white in their main shade. The shader named those uniforms `shirt_primary` / `shirt_secondary`, but the kit code sets `shirt_primary_base` / `shirt_secondary_base`, so only the shadow and highlight pixels took the team colours. The uniforms are renamed. New `test_kit_colours.gd` checks every kit parameter exists in the shader and that the base slots take the team colours.
